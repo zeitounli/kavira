@@ -25,6 +25,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Maven Mirror
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <mirrorOf>central</mirrorOf>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
       - uses: actions/cache@v4
         with:
           path: ~/.m2
