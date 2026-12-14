@@ -1,0 +1,18 @@
+{
+  "name": "kavira",
+  "version": "1.0.0",
+  "description": "🌾 Kavira — Persian-first data analysis skills for agricultural and enterprise data",
+  "author": {
+    "name": "Kavira Contributors",
+    "url": "https://github.com/zeitounli/kavira"
+  },
+  "homepage": "https://github.com/zeitounli/kavira",
+  "repository": "https://github.com/zeitounli/kavira",
+  "license": "Apache-2.0",
+  "skills": [
+    "skills/kavira-data-analysis/SKILL.md",
+    "skills/kavira-persian-ux/SKILL.md",
+    "skills/kavira-report-generator/SKILL.md"
+  ],
+  "keywords": ["persian", "rtl", "agriculture", "data-analysis", "reports", "java"]
+}
