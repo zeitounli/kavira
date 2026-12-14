@@ -1,0 +1,11 @@
+{
+  "name": "kavira",
+  "version": "1.0.0",
+  "description": "Kavira — Persian-first data analysis skills",
+  "contextFileName": "AGENTS.md",
+  "skills": [
+    "skills/kavira-data-analysis/SKILL.md",
+    "skills/kavira-persian-ux/SKILL.md",
+    "skills/kavira-report-generator/SKILL.md"
+  ]
+}
