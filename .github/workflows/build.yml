@@ -47,12 +47,18 @@ jobs:
 
       - name: Compile
         run: mvn -B compile
+        env:
+          DISPLAY: ":99"
 
-      - name: Test
-        run: mvn -B test
+      - name: Test (skip Swing tests in headless)
+        run: mvn -B test -DargLine="-Djava.awt.headless=true"
+        env:
+          DISPLAY: ":99"
 
       - name: Generate HTML
         run: mvn -B exec:java -Dexec.args="web"
+        env:
+          DISPLAY: ":99"
 
       - uses: actions/configure-pages@v4
 
