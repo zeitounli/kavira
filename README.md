@@ -1,9 +1,11 @@
 # Kavira
 
-Kavira is a small Java 17 Swing application with GitHub Actions that acknowledge
-new issues and pull requests. When an issue asks for Java/UI work, the issue
-workflow opens a branch and pull request containing a starter screen; it never
-pushes generated code directly to the default branch.
+Kavira is a Java 17 Swing application for managing and exploring insights. It
+includes persistent SQLite storage, keyword search, category analytics, and PDF
+report export. GitHub Actions acknowledge new issues and pull requests. When an
+issue asks for Java/UI work, the issue workflow opens a branch and pull request
+with a feature starter; generated code is never pushed directly to the default
+branch.
 
 ## Requirements
 
@@ -14,18 +16,22 @@ pushes generated code directly to the default branch.
 
 ```bash
 mvn verify
-java -cp target/classes com.kavira.ui.KaviraLanding
+mvn exec:java
 ```
+
+The application stores its SQLite database at `~/.kavira/insights.db`. The
+dashboard supports creating, editing, deleting, and searching insights, with
+category totals and PDF export.
 
 ## GitHub agent
 
 The workflows in `.github/workflows/` run with the repository's automatically
 provided `GITHUB_TOKEN`; no external API key is required.
 
-- New issues receive an automated acknowledgement. Issues mentioning Java, UI,
-  design, code, or a page also get a generated Java starter in a separate
-  `agent/issue-N` branch and a pull request for review. The starter is compiled
-  with Java 17 before the branch is created.
+- The v2.0 agent acknowledges new issues. Java/UI and feature requests also get
+  a generated Java starter in a separate `agent/issue-N` branch and a pull
+  request for review. The starter is compiled with Java 17 before the branch is
+  created, and closed unmerged agent pull requests are reopened on retry.
 - New pull requests receive an acknowledgement only. This is not a code review
   or approval; a maintainer must review and merge changes.
 - Java sources are compiled by the build workflow on matching pushes; it can

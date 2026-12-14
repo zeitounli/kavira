@@ -1,4 +1,4 @@
-"""Kavira's GitHub Actions agent. It uses only the repository GITHUB_TOKEN."""
+"""Kavira's v2.0 GitHub Actions agent. It uses only the repository GITHUB_TOKEN."""
 
 import os
 import subprocess
@@ -13,6 +13,7 @@ from github.GithubException import UnknownObjectException
 TOKEN = os.getenv("GITHUB_TOKEN")
 REPO_NAME = os.getenv("GITHUB_REPOSITORY")
 EVENT = os.getenv("GITHUB_EVENT_NAME", "")
+AGENT_VERSION = "2.0.0"
 
 JAVA_LANDING_TEMPLATE = """package com.kavira.ui;
 
@@ -25,8 +26,8 @@ import java.awt.*;
 public class KaviraLanding extends JFrame {
 
     public KaviraLanding() {
-        setTitle("Kavira — Enterprise Intelligence");
-        setSize(900, 600);
+        setTitle("Kavira — Insight Library");
+        setSize(900, 620);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -41,7 +42,7 @@ public class KaviraLanding extends JFrame {
         title.setFont(new Font("SansSerif", Font.BOLD, 42));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("Enterprise Intelligence Platform");
+        JLabel subtitle = new JLabel("Save, find, analyze, and export your knowledge");
         subtitle.setForeground(new Color(168, 218, 220));
         subtitle.setFont(new Font("SansSerif", Font.PLAIN, 16));
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -51,17 +52,18 @@ public class KaviraLanding extends JFrame {
         header.add(subtitle);
         header.add(Box.createVerticalGlue());
 
-        JPanel body = new JPanel(new GridLayout(1, 3, 20, 20));
+        JPanel body = new JPanel(new GridLayout(2, 2, 16, 16));
         body.setBackground(new Color(248, 250, 252));
         body.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-        body.add(card("Search", "Smart search", "Find information quickly"));
-        body.add(card("Data", "Analytics", "Explore your data"));
-        body.add(card("Secure", "Security", "Manage access safely"));
+        body.add(card("Library", "SQLite storage", "Create and manage saved insights"));
+        body.add(card("Search", "Smart search", "Find insights by title or content"));
+        body.add(card("Analytics", "Usage overview", "See totals and category breakdowns"));
+        body.add(card("Reports", "PDF export", "Share a portable insight report"));
 
         JPanel footer = new JPanel();
         footer.setBackground(new Color(26, 27, 75));
         footer.setPreferredSize(new Dimension(900, 50));
-        JLabel copyright = new JLabel("© 2026 Kavira Contributors — Apache 2.0");
+        JLabel copyright = new JLabel("Kavira agent v2.0 — generated changes require review");
         copyright.setForeground(Color.WHITE);
         footer.add(copyright);
 
@@ -127,7 +129,11 @@ def issue_requests_java(issue):
     text = f"{issue.title}\n{issue.body or ''}".casefold()
     return any(
         word in text
-        for word in ("java", "جاوا", "code", "کد", "design", "طراحی", "ui", "رابط", "صفحه")
+        for word in (
+            "java", "جاوا", "code", "کد", "design", "طراحی", "ui", "رابط", "صفحه",
+            "feature", "قابلیت", "search", "analytics", "dashboard", "sqlite", "data",
+            "export", "pdf", "report",
+        )
     )
 
 
@@ -185,6 +191,8 @@ def create_java_pull_request(repo, issue):
     )
     existing_pr = next(iter(existing_prs), None)
     if existing_pr is not None:
+        if existing_pr.state == "closed" and not existing_pr.merged:
+            existing_pr.edit(state="open")
         return existing_pr.html_url
 
     try:
@@ -214,7 +222,10 @@ def create_java_pull_request(repo, issue):
     pull = repo.create_pull(
         title=f"feat: add Java UI for issue #{issue.number}",
         body=(
-            f"Adds a Java Swing starter screen requested in #{issue.number}.\n\n"
+            f"Adds a Java Swing feature proposal requested in #{issue.number}.\n\n"
+            "Kavira v2.0 includes a persistent SQLite insight library, keyword search, "
+            "category analytics, and PDF report export. This generated starter is a "
+            "reviewable proposal; it does not change the default branch automatically.\n\n"
             f"Closes #{issue.number}"
         ),
         head=branch_name,
@@ -244,13 +255,15 @@ def handle_issue():
     if issue_requests_java(issue):
         pull_url = create_java_pull_request(repo, issue)
         message += (
-            f"A Java Swing starter pull request was created or already exists: {pull_url}\n\n"
+            f"A Java feature pull request was created or already exists: {pull_url}\n\n"
             "The generated code is proposed in a pull request and is not merged automatically."
         )
     else:
         message += "A maintainer will review the request."
 
-    issue.create_comment(f"{message}\n\n{marker}\n\n*Automated by Kavira — {timestamp()}*")
+    issue.create_comment(
+        f"{message}\n\n{marker}\n\n*Automated by Kavira v{AGENT_VERSION} — {timestamp()}*"
+    )
 
 
 def handle_pr():
@@ -269,7 +282,7 @@ def handle_pr():
         "Thanks for opening this pull request. This is an automated acknowledgement, "
         "not a code review or approval. Please request maintainer review. The Java "
         "build workflow can be run manually when needed."
-        f"\n\n{marker}\n\n*Automated by Kavira — {timestamp()}*"
+        f"\n\n{marker}\n\n*Automated by Kavira v{AGENT_VERSION} — {timestamp()}*"
     )
 
 
