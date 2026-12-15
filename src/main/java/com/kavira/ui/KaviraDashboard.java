@@ -3,6 +3,8 @@ package com.kavira.ui;
 import com.kavira.model.Insight;
 import com.kavira.model.InsightAnalytics;
 import com.kavira.service.InsightService;
+import com.kavira.util.PersianDate;
+import com.kavira.util.PersianDigits;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -20,28 +22,28 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.sql.SQLException;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public final class KaviraDashboard extends JFrame {
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final InsightService service;
     private final JTextField searchField = new JTextField();
     private final JTextField titleField = new JTextField();
     private final JTextField categoryField = new JTextField();
     private final JTextArea detailsField = new JTextArea(5, 24);
-    private final JLabel analyticsLabel = new JLabel("Loading analytics...");
+    private final JLabel analyticsLabel = new JLabel("در حال بارگذاری آمار...");
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"ID", "Title", "Category", "Details", "Created"}, 0
+            new Object[]{"شناسه", "عنوان", "دسته", "جزئیات", "تاریخ ایجاد"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -52,7 +54,7 @@ public final class KaviraDashboard extends JFrame {
 
     public KaviraDashboard(InsightService service) throws SQLException {
         this.service = service;
-        setTitle("Kavira — Enterprise Intelligence");
+        setTitle("کاویرا — پلتفرم هوشمندی سازمانی");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(900, 600));
         setSize(1100, 720);
@@ -65,14 +67,16 @@ public final class KaviraDashboard extends JFrame {
         JPanel root = new JPanel(new BorderLayout(16, 16));
         root.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         root.setBackground(new Color(248, 250, 252));
+        root.setComponentOrientation(java.awt.ComponentOrientation.RIGHT_TO_LEFT);
 
-        JLabel heading = new JLabel("KAVIRA  |  INSIGHT LIBRARY");
-        heading.setFont(new Font("SansSerif", Font.BOLD, 24));
+        JLabel heading = new JLabel("کاویرا  |  کتابخانه‌ی دانش");
+        heading.setFont(new Font("Vazirmatn", Font.BOLD, 24));
         heading.setForeground(new Color(26, 27, 75));
-        JLabel subtitle = new JLabel("Save, find, analyze, and export your knowledge.");
+        JLabel subtitle = new JLabel("ذخیره، جستجو، تحلیل و خروجی دانش شما.");
         subtitle.setForeground(new Color(80, 90, 110));
         JPanel header = new JPanel(new GridLayout(2, 1, 0, 4));
         header.setOpaque(false);
+        header.setComponentOrientation(java.awt.ComponentOrientation.RIGHT_TO_LEFT);
         header.add(heading);
         header.add(subtitle);
         root.add(header, BorderLayout.NORTH);
@@ -81,17 +85,35 @@ public final class KaviraDashboard extends JFrame {
         library.setOpaque(false);
         JPanel searchPanel = new JPanel(new BorderLayout(8, 0));
         searchPanel.setOpaque(false);
-        searchPanel.add(new JLabel("Search"), BorderLayout.WEST);
-        searchField.setToolTipText("Search titles, categories, and details");
+        searchPanel.add(new JLabel("جستجو:"), BorderLayout.WEST);
+        searchField.setToolTipText("جستجو در عنوان، دسته و جزئیات");
         searchPanel.add(searchField, BorderLayout.CENTER);
         library.add(searchPanel, BorderLayout.NORTH);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
+        table.setComponentOrientation(java.awt.ComponentOrientation.RIGHT_TO_LEFT);
         table.getColumnModel().getColumn(0).setPreferredWidth(45);
         table.getColumnModel().getColumn(1).setPreferredWidth(170);
         table.getColumnModel().getColumn(2).setPreferredWidth(100);
         table.getColumnModel().getColumn(3).setPreferredWidth(300);
+
+        // رندر فارسی برای ستون «شناسه»
+        DefaultTableCellRenderer persianRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Object val = value;
+                if (column == 0 && value != null) {
+                    val = PersianDigits.toPersian(String.valueOf(value));
+                }
+                return super.getTableCellRendererComponent(table, val, isSelected, hasFocus, row, column);
+            }
+        };
+        persianRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        table.getColumnModel().getColumn(0).setCellRenderer(persianRenderer);
+
         library.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel editor = buildEditor();
@@ -102,9 +124,9 @@ public final class KaviraDashboard extends JFrame {
 
         JPanel footer = new JPanel(new BorderLayout(8, 0));
         footer.setOpaque(false);
-        analyticsLabel.setHorizontalAlignment(SwingConstants.LEFT);
+        analyticsLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         footer.add(analyticsLabel, BorderLayout.CENTER);
-        JButton exportButton = new JButton("Export PDF");
+        JButton exportButton = new JButton("خروجی PDF");
         exportButton.addActionListener(event -> exportPdf());
         footer.add(exportButton, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
@@ -140,28 +162,29 @@ public final class KaviraDashboard extends JFrame {
                 BorderFactory.createEmptyBorder(12, 12, 12, 12)
         ));
         editor.setBackground(Color.WHITE);
+        editor.setComponentOrientation(java.awt.ComponentOrientation.RIGHT_TO_LEFT);
 
-        JLabel title = new JLabel("Insight details");
+        JLabel title = new JLabel("جزئیات دانش");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
         editor.add(title, BorderLayout.NORTH);
 
         JPanel fields = new JPanel(new GridLayout(0, 1, 0, 6));
         fields.setOpaque(false);
-        fields.add(new JLabel("Title"));
+        fields.add(new JLabel("عنوان"));
         fields.add(titleField);
-        fields.add(new JLabel("Category"));
+        fields.add(new JLabel("دسته"));
         fields.add(categoryField);
-        fields.add(new JLabel("Details"));
+        fields.add(new JLabel("جزئیات"));
         detailsField.setLineWrap(true);
         detailsField.setWrapStyleWord(true);
         fields.add(new JScrollPane(detailsField));
         editor.add(fields, BorderLayout.CENTER);
 
-        JButton saveButton = new JButton("Save insight");
+        JButton saveButton = new JButton("ذخیره");
         saveButton.addActionListener(event -> saveInsight());
-        JButton clearButton = new JButton("New");
+        JButton clearButton = new JButton("جدید");
         clearButton.addActionListener(event -> clearEditor());
-        JButton deleteButton = new JButton("Delete");
+        JButton deleteButton = new JButton("حذف");
         deleteButton.addActionListener(event -> deleteInsight());
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
@@ -177,13 +200,17 @@ public final class KaviraDashboard extends JFrame {
         tableModel.setRowCount(0);
         for (Insight insight : insights) {
             tableModel.addRow(new Object[]{
-                    insight.id(), insight.title(), insight.category(), insight.details(),
-                    DATE_FORMAT.format(insight.createdAt().atZone(java.time.ZoneId.systemDefault()))
+                    insight.id(),
+                    insight.title(),
+                    insight.category(),
+                    insight.details(),
+                    PersianDate.toShamsi(insight.createdAt())
             });
         }
         InsightAnalytics analytics = service.analytics();
-        analyticsLabel.setText("Insights: " + analytics.total() + "  |  Categories: "
-                + (analytics.byCategory().isEmpty() ? "none" : analytics.byCategory()));
+        analyticsLabel.setText("تعداد دانش‌ها: " + PersianDigits.toPersian(String.valueOf(analytics.total()))
+                + "  |  دسته‌ها: " + (analytics.byCategory().isEmpty()
+                ? "ندارد" : PersianDigits.toPersian(analytics.byCategory().toString())));
     }
 
     private void refreshSafely() {
@@ -214,7 +241,7 @@ public final class KaviraDashboard extends JFrame {
                 int modelRow = table.convertRowIndexToModel(selected);
                 int id = (int) tableModel.getValueAt(modelRow, 0);
                 service.update(id, titleField.getText(), categoryField.getText(), detailsField.getText())
-                        .orElseThrow(() -> new SQLException("The selected insight no longer exists"));
+                        .orElseThrow(() -> new SQLException("پرونده‌ی انتخاب‌شده دیگر وجود ندارد"));
             }
             clearEditor();
             refresh();
@@ -228,8 +255,8 @@ public final class KaviraDashboard extends JFrame {
         if (selected < 0) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this, "Delete the selected insight?", "Confirm deletion",
-                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        int answer = JOptionPane.showConfirmDialog(this, "آیا از حذف پرونده‌ی انتخاب‌شده مطمئن هستید؟",
+                "تأیید حذف", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (answer != JOptionPane.YES_OPTION) {
             return;
         }
@@ -252,7 +279,7 @@ public final class KaviraDashboard extends JFrame {
         }
         try {
             service.exportPdf(chooser.getSelectedFile().toPath());
-            JOptionPane.showMessageDialog(this, "PDF report exported successfully.");
+            JOptionPane.showMessageDialog(this, "گزارش PDF با موفقیت تولید شد.");
         } catch (Exception exception) {
             showError(exception);
         }
@@ -267,6 +294,6 @@ public final class KaviraDashboard extends JFrame {
     }
 
     private void showError(Exception exception) {
-        JOptionPane.showMessageDialog(this, exception.getMessage(), "Kavira error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, exception.getMessage(), "خطای کاویرا", JOptionPane.ERROR_MESSAGE);
     }
 }
