@@ -1,5 +1,6 @@
 package com.kavira;
 
+import com.kavira.data.InsightRepository;
 import com.kavira.service.InsightService;
 import com.kavira.ui.KaviraDashboard;
 import com.kavira.web.HtmlGenerator;
@@ -19,7 +20,7 @@ public class Main {
 
         SwingUtilities.invokeLater(() -> {
             try {
-                InsightService service = new InsightService();
+                InsightService service = new InsightService(new InsightRepository());
                 new KaviraDashboard(service).setVisible(true);
             } catch (Exception e) {
                 System.err.println("❌ Failed to open Kavira dashboard: " + e.getMessage());
