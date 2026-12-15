@@ -209,7 +209,7 @@ public final class KaviraDashboard extends JFrame {
             });
         }
         InsightAnalytics analytics = service.analytics();
-        analyticsLabel.setText("تعداد دانش‌ها: " + PersianDigits.toPersian(String.valueOf(analytics.total()))
+        analyticsLabel.setText("تعداد دانش‌ها: " + PersianFormatter.formatHezar((long) analytics.total())
                 + "  |  دسته‌ها: " + (analytics.byCategory().isEmpty()
                 ? "ندارد" : PersianDigits.toPersian(analytics.byCategory().toString())));
     }
@@ -297,4 +297,4 @@ public final class KaviraDashboard extends JFrame {
     private void showError(Exception exception) {
         JOptionPane.showMessageDialog(this, exception.getMessage(), "خطای کاویرا", JOptionPane.ERROR_MESSAGE);
     }
-}
+                               }
