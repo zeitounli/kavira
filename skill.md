@@ -1,3 +1,244 @@
+---
+name: kavira-chat-room
+description: Full project context for Kavira Chat Room — a Persian-first Java Swing application for enterprise intelligence with AI integration via NVIDIA Nemotron.
+---
+
+# 🧠 Kavira Chat Room — Project Skill
+
+## 🎯 Project Identity
+- Name: Kavira Chat Room
+- Mission: Enterprise intelligence platform with Persian-first UX, AI-powered chat/analysis, and rich reporting.
+- Language: Java 17 (Swing UI + SQLite + REST API calls to NVIDIA)
+- Status: Active development
+
+## 🏗️ Tech Stack
+- Language: Java 17+
+- Build Tool: Maven 3.9+
+- UI Framework: Java Swing
+- Database: SQLite (at ~/.kavira/insights.db)
+- PDF Export: iText 7
+- AI Integration: NVIDIA Nemotron 3 Ultra via API (https://integrate.api.nvidia.com/v1/chat/completions)
+- Hosting: GitHub (github.com/zeitounli/kavira)
+- CI/CD: GitHub Actions (Build Java UI, Build & Deploy Kavira)
+
+## 📁 Repository Structure
+kavira/
+├── .cursor/skills/kavira/SKILL.md
+├── .github/workflows/
+├── docs/
+├── src/main/java/com/kavira/
+│   ├── Main.java
+│   ├── data/
+│   ├── model/
+│   ├── service/
+│   ├── ui/
+│   ├── util/
+│   └── web/
+├── pom.xml
+└── README.md
+
+## 🗄️ Database Schema (~/.kavira/insights.db)
+
+Table insights:
+- id (INTEGER, PK, autoincrement)
+- title (TEXT)
+- category (TEXT)
+- details (TEXT)
+- created_at (TIMESTAMP / Instant)
+
+## 🎨 Persian UX Rules (MANDATORY)
+- RTL direction in all UI
+- Font: Vazirmatn (fallback: Tahoma, sans-serif)
+- Numbers in UI: Persian digits (۰۱۲۳۴۵۶۷۸۹) — never English
+- Numbers in DB: English (for sorting/filtering)
+- Dates in UI: Shamsi (e.g., ۱۴۰۳/۰۹/۲۳)
+- Units: هکتار (hectares), ریال (rial)
+- Thousand separator: ٬ (Persian comma, U+066C)
+
+## 🛠️ Utility Classes (Built)
+
+PersianDigits:
+- toPersian(String) — converts 12345 → ۱۲۳۴۵
+- toEnglish(String) — converts ۱۲۳۴۵ → 12345
+
+PersianDate:
+- toShamsi(Instant) — Jalali from Instant
+- toShamsi(LocalDate) — Jalali from LocalDate
+- toShamsi(LocalDateTime) — Jalali from LocalDateTime
+
+PersianFormatter:
+- formatHezar(long) — 1234567 → ۱٬۲۳۴٬۵۶۷
+- formatHezar(double) — rounded + Persian
+- formatArea(double) — 5.2 → ۵٫۲ هکتار
+- formatRial(long) — 1000000 → ۱٬۰۰۰٬۰۰۰ ریال
+
+## 🚧 Current Status
+
+Done:
+- Java 17 + Maven project structure
+- SQLite persistence via InsightService
+- Full CRUD for insights
+- Real-time search across title, category, details
+- Category analytics
+- PDF export (iText 7)
+- PersianDigits, PersianDate, PersianFormatter utilities
+- KaviraDashboard UI fully localized to Persian
+- GitHub Actions: Build Java UI, Build & Deploy Kavira
+- Agents: Issue Handler, PR Acknowledgement
+
+In Progress:
+- AI Integration (NVIDIA Nemotron 3 Ultra)
+- AiService.java class (template ready, not yet committed)
+- پرسش از AI button in dashboard (planned)
+- API Key via System.getenv("NVIDIA_API_KEY")
+
+Not Yet Done:
+- PersianFormatter wired into dashboard (currently only PersianDigits)
+- Chat Room feature (next major milestone)
+- Voice input
+- Advanced analytics
+- Bulk Excel import
+- Audit log
+- Password change
+- Multi-user roles
+
+## 🎯 Roadmap: Kavira Chat Room
+
+Vision: A real-time chat interface where users can:
+1. Ask questions in Persian about their insights/data
+2. Get AI-powered answers from NVIDIA Nemotron 3 Ultra
+3. Save chat history
+4. Export conversations as PDF
+5. Search across chat history
+
+Planned architecture:
+KaviraChatRoom (JFrame)
+├── ChatPanel (JPanel)
+│   ├── MessageList (JScrollPane + JTextPane)
+│   ├── InputField (JTextField)
+│   └── SendButton (JButton)
+├── ChatService (backend)
+│   ├── sendMessage(String) → String (via AiService)
+│   ├── loadHistory() → List<Message>
+│   └── saveMessage(Message)
+├── ChatMessage (model)
+│   ├── id, role (user/assistant), content, timestamp
+└── ChatRepository (SQLite table chat_messages)
+
+## 🤖 AI Integration Details
+
+Model: NVIDIA Nemotron 3 Ultra
+- Full name: nvidia/nemotron-3-ultra-550b-a55b
+- Parameters: 550B total (55B active)
+- Context: up to 1M tokens
+- API URL: https://integrate.api.nvidia.com/v1/chat/completions
+- Auth: Bearer token (NVIDIA_API_KEY env var)
+- Supported languages: English, French, Spanish, Italian, German, Japanese, Korean, Hindi, Portuguese, Chinese
+- ⚠️ Persian NOT officially supported — may have reduced quality
+- Alternative for Persian: Qwen 3.5, DeepSeek (better Persian support)
+
+API Key Setup:
+- Get key from: https://build.nvidia.com
+- Store in env var: NVIDIA_API_KEY
+- NEVER commit the key to Git
+- In Codespaces: set via Settings → Secrets
+
+## 📋 Conventions
+
+Code Style:
+- Java 17 records for models where possible
+- Utility classes: final, private constructor
+- No null returns — use Optional or empty collections
+- Persian strings in UI, English in code identifiers
+
+Git Commit Messages:
+- English, imperative mood: Add PersianDate utility
+- Prefix with scope: ui: localize dashboard, service: add AI
+- Reference issues: Closes #42
+
+Testing:
+- Run mvn verify before pushing
+- GitHub Actions compiles Java 17 and runs tests
+- If build fails, check Actions tab for exact error
+
+Security:
+- Never commit API keys, secrets, or DB files
+- .gitignore excludes: *.db, *.sqlite, .env, target/
+- Use System.getenv() for secrets
+- Validate user input (national ID 10 digits, mobile 11 digits, postal code 10 digits)
+
+## 🎨 UI Text Mapping (Persian ↔ English)
+
+Search ↔ جستجو
+Title ↔ عنوان
+Category ↔ دسته
+Details ↔ جزئیات
+Created ↔ تاریخ ایجاد
+ID ↔ شناسه
+Save insight ↔ ذخیره
+New ↔ جدید
+Delete ↔ حذف
+Confirm deletion ↔ تأیید حذف
+Export PDF ↔ خروجی PDF
+PDF exported ↔ گزارش PDF با موفقیت تولید شد
+Ask AI ↔ پرسش از AI
+Kavira error ↔ خطای کاویرا
+Insights ↔ تعداد دانش‌ها
+Categories ↔ دسته‌ها
+
+## 🚀 How to Deploy
+
+1. Push changes to main branch
+2. GitHub Actions automatically:
+   - Compiles Java 17 (Build Java UI)
+   - Builds & deploys (Build & Deploy Kavira)
+3. Check Actions tab for build status
+4. If failed, click on the run to see exact error
+
+## 🐛 Known Issues
+
+- Persian font in Swing: new Font("Vazirmatn", ...) may fall back to default on systems without the font. Use Font("Tahoma", ...) as fallback.
+- SQLite path: DB lives at ~/.kavira/insights.db — on different OS, path may differ.
+- AI API latency: Nemotron 3 Ultra is huge (550B params) — responses may take 5-15 seconds.
+- Persian AI quality: Nemotron 3 Ultra doesn't officially support Persian — responses may be grammatically imperfect. Consider Qwen 3.5 for Persian-heavy use.
+
+## 🎯 Immediate Next Steps (Priority Order)
+
+1. Verify PersianFormatter usage — currently only PersianDigits is used in analytics; switch to PersianFormatter.formatHezar().
+2. Build Chat Room UI — new KaviraChatRoom JFrame with message list, input field, send button.
+3. Create ChatMessage model + chat_messages table — persist chat history in SQLite.
+4. Build ChatService — wraps AiService, saves messages, loads history.
+5. Wire up AI button — add پرسش از AI button to dashboard.
+6. Test end-to-end — ask a question, verify response, check DB.
+7. Add chat history search — reuse fuzzy search from insights.
+
+## 🧑‍💻 How to Work With This Skill
+
+When starting a new session, paste this file into the AI chat and say:
+
+"You are now working on the Kavira Chat Room project. Here is my SKILL.md content: [paste]"
+
+The AI will:
+1. Review the current state
+2. Suggest next 3 priority steps
+3. Ask which to start with
+
+Follow the one-step-at-a-time rule: complete one step, verify build passes, then move to the next.
+
+## 📚 References
+
+- Repository: https://github.com/zeitounli/kavira
+- NVIDIA Nemotron: https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b
+- iText 7: https://itextpdf.com/products/itext-7
+- Maven: https://maven.apache.org/
+- Java 17: https://docs.oracle.com/en/java/javase/17/
+
+---
+Last updated: 2026-12-15
+Maintained by: @zeitounli
+
+
+
 آماده ادامه پروژه
 
 سرورم، حالا دقیقاً فهمیدم. منظور شما NVIDIA Nemotron 3 Ultra است. 🎯
