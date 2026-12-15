@@ -42,3 +42,21 @@ respond to the issue. The pull-request workflow does not execute pull-request
 code and has no repository content write permission. GitHub does not start
 additional workflows for commits created with `GITHUB_TOKEN`, so the issue
 workflow compiles its generated Java source before opening the pull request.
+
+
+## 🤖 Supported AI Platforms
+
+| Platform | Install |
+|----------|---------|
+| Claude Code | `claude plugin install kavira@kavira` |
+| Cursor | Settings → Rules → Paste `AGENTS.md` |
+| GitHub Copilot | Auto-detected via `com.github.copilot/instructions.md` |
+| Gemini CLI | `gemini extension install https://github.com/zyvorai/kavira` |
+| **DeepSeek** | Paste `SKILL.md` in System Prompt |
+| Codex | `codex` + Read `AGENTS.md` |
+| Devin | Connect repo + Read `SKILL.md` |
+| OpenCode | `opencode` + Read `AGENTS.md` |
+| ChatGPT | Copy-Paste `SKILL.md` |
+| Claude.ai | Copy-Paste `SKILL.md` |
+| Grok | Copy-Paste `SKILL.md` |
+| Perplexity | Copy-Paste `SKILL.md` |
