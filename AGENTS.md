@@ -81,3 +81,18 @@ mvn clean
 
 ## License
 Apache 2.0
+
+
+## DeepSeek Usage
+
+To use Kavira with DeepSeek:
+
+1. Copy the content of `skills/kavira-continuation/SKILL.md`
+2. Open https://chat.deepseek.com
+3. Paste into System Prompt (Settings → System Prompt)
+4. Or paste into chat at the start of conversation
+
+For API usage:
+- Use `deepseek-chat` model
+- Set `SKILL.md` as system message
+- See `docs/DEEPSEEK.md` for full code
