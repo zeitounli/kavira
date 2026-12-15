@@ -14,13 +14,16 @@ import java.nio.file.Path;
  */
 public class Main {
     public static void main(String[] args) throws Exception {
+        Path htmlOut = Path.of("docs/index.html");
+        Path dbPath = Path.of(System.getProperty("user.home"), ".kavira", "insights.db");
+
         System.out.println("🌐 Generating HTML dashboard...");
-        HtmlGenerator.generate(Path.of("docs/index.html"));
+        HtmlGenerator.generate(htmlOut);
         System.out.println("✅ HTML dashboard generated.");
 
         SwingUtilities.invokeLater(() -> {
             try {
-                InsightService service = new InsightService(new InsightRepository());
+                InsightService service = new InsightService(new InsightRepository(dbPath));
                 new KaviraDashboard(service).setVisible(true);
             } catch (Exception e) {
                 System.err.println("❌ Failed to open Kavira dashboard: " + e.getMessage());
