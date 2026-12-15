@@ -1,5 +1,6 @@
 package com.kavira.ui;
 
+import com.kavira.util.PersianFormatter;
 import com.kavira.model.Insight;
 import com.kavira.model.InsightAnalytics;
 import com.kavira.service.InsightService;
