@@ -1,7 +1,9 @@
 package com.kavira.util;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 /**
  * تبدیل تاریخ میلادی به شمسی (Jalali).
@@ -11,8 +13,15 @@ public final class PersianDate {
     private PersianDate() {}
 
     /**
+     * تبدیل Instant به شمسی (با منطقه‌ی زمانی سیستم).
+     */
+    public static String toShamsi(Instant instant) {
+        if (instant == null) return "—";
+        return toShamsi(LocalDateTime.ofInstant(instant, ZoneId.systemDefault()));
+    }
+
+    /**
      * تبدیل LocalDate میلادی به شمسی.
-     * "2025-12-14" → "۱۴۰۳/۰۹/۲۳"
      */
     public static String toShamsi(LocalDate gregorian) {
         if (gregorian == null) return "—";
