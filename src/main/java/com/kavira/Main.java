@@ -12,20 +12,29 @@ import java.nio.file.Path;
  * Kavira — Main entry point.
  *
  * حالت‌ها:
- *   java ... Main web   → فقط HTML می‌سازد (برای CI / headless)
- *   java ... Main       → HTML + پنجره‌ی Swing داشبورد
+ *   java ... Main web   → فقط برای CI (headless) — بدون باز کردن Swing، بدون دست‌زدن به index.html
+ *   java ... Main html  → فقط تولید HTML داشبورد در docs/index.html (بازنویسی می‌کند!)
+ *   java ... Main       → پنجره‌ی Swing داشبورد (اگر headless نباشد)
  */
 public class Main {
     public static void main(String[] args) throws Exception {
         boolean webOnly = args.length > 0 && "web".equalsIgnoreCase(args[0]);
+        boolean htmlOnly = args.length > 0 && "html".equalsIgnoreCase(args[0]);
 
         Path htmlOut = Path.of("docs/index.html");
         Path dbPath = Path.of(System.getProperty("user.home"), ".kavira", "insights.db");
 
-        System.out.println("🌐 Generating HTML dashboard...");
-        HtmlGenerator.generate(htmlOut);
-        System.out.println("✅ HTML dashboard generated.");
+        // ⚠️ مهم: در حالت web (CI) یا عادی، فایل docs/index.html را بازنویسی نمی‌کنیم
+        // چون docs/index.html صفحه‌ی چت (Chat UI) است.
+        if (htmlOnly) {
+            System.out.println("🌐 Generating HTML dashboard (overwriting docs/index.html)...");
+            HtmlGenerator.generate(htmlOut);
+            System.out.println("✅ HTML dashboard generated.");
+        } else {
+            System.out.println("ℹ️  Skipping HTML generation to preserve docs/index.html (Chat UI).");
+        }
 
+        // در حالت web یا محیط headless، پنجره‌ی Swing را باز نمی‌کنیم
         if (webOnly || java.awt.GraphicsEnvironment.isHeadless()) {
             System.out.println("ℹ️  Headless/web mode — skipping Swing UI.");
             return;
