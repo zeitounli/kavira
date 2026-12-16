@@ -17,7 +17,7 @@ export default {
     try {
       const body = await request.json();
       const question = body.question || "";
-      const model = body.model || "llama-3.3-70b-versatile";
+      const model = body.model || "llama-3.1-8b-instant";
 
       if (!question.trim()) {
         return new Response(JSON.stringify({ error: "سؤال خالی است" }), {
