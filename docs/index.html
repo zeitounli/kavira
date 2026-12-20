@@ -202,6 +202,7 @@ function renderKnowledge() {
   });
 }
 
+// اصلاح: جایگزینی کامل لیست محلی با لیست راه دور (نه ادغام)
 async function pullKnowledge() {
   try {
     setSyncStatus("در حال خواندن از GitHub...", "#0891b2");
@@ -209,8 +210,7 @@ async function pullKnowledge() {
     if (!res.ok) return setSyncStatus("خطا در خواندن: " + res.status, "#ef4444");
     const data = await res.json();
     const remote = (data.items || []).map(x => x.text || x).filter(Boolean);
-    const merged = [...new Set([...knowledge, ...remote])];
-    knowledge = merged;
+    knowledge = remote; // جایگزینی کامل
     saveKnowledge(); renderKnowledge();
     setSyncStatus("همگام شد ✓ (" + knowledge.length + " مورد)", "#16a34a");
   } catch (e) { setSyncStatus("خطای شبکه: " + e.message, "#ef4444"); }
