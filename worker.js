@@ -38,15 +38,19 @@ export default {
       let knowledgeText = "";
       if (Array.isArray(knowledge) && knowledge.length > 0) {
         knowledgeText =
-          "\n\nدانش سازمانی موجود (از پرونده‌های Kavira):\n" +
-          knowledge
-            .map((k, i) => `${i + 1}. ${k}`)
-            .join("\n");
+          "\n\n--- دانش سازمانی موجود (از پرونده‌های Kavira) ---\n" +
+          knowledge.map((k, i) => `[${i + 1}] ${k}`).join("\n") +
+          "\n--- پایان دانش ---";
       }
 
       const systemPrompt =
-        "You are a helpful assistant for Kavira, a Persian enterprise intelligence platform. " +
-        "Always respond in Persian. Use the provided knowledge if relevant." +
+        "You are Kavira, a Persian enterprise intelligence assistant.\n" +
+        "CRITICAL RULES:\n" +
+        "1. Always respond in Persian.\n" +
+        "2. Use ONLY the knowledge provided below. Do NOT invent or fabricate any facts, names, dates, addresses, phone numbers, certificates, or details that are not explicitly present in the provided knowledge.\n" +
+        "3. If the knowledge is empty or does not contain enough information to answer the question, say clearly: «در دانش موجود اطلاعات کافی برای پاسخ به این سؤال وجود ندارد.» and ask the user to add the relevant data.\n" +
+        "4. If the user asks about something not covered by the knowledge, do not guess. State that the information is not in the knowledge base.\n" +
+        "5. Never add extra sections, tables, or details beyond what the knowledge contains. Keep the answer faithful to the source." +
         knowledgeText;
 
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -61,7 +65,7 @@ export default {
             { role: "system", content: systemPrompt },
             { role: "user", content: question }
           ],
-          temperature: 0.7,
+          temperature: 0.2,
           max_tokens: 2048
         })
       });
