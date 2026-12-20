@@ -32,7 +32,7 @@ export default {
       const question = body.question || "";
       const knowledge = body.knowledge || [];
       const history = body.history || [];
-      const model = body.model || "openai/gpt-oss-120b";
+      const requestedModel = body.model || "openai/gpt-oss-120b";
 
       if (!question.trim()) {
         return new Response(JSON.stringify({ error: "سؤال خالی است" }), {
@@ -79,35 +79,83 @@ export default {
 
       messages.push({ role: "user", content: question });
 
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: model,
-          messages: messages,
-          temperature: 0.2,
-          max_tokens: 2048
-        })
-      });
+      // لیست مدل‌های fallback به ترتیب اولویت
+      const MODELS_FALLBACK = [
+        requestedModel,
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant",
+        "qwen/qwen3-32b",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "gemma2-9b-it"
+      ];
 
-      const data = await res.json();
+      const uniqueModels = [...new Set(MODELS_FALLBACK.filter(Boolean))];
 
-      if (!res.ok) {
-        return new Response(JSON.stringify({ error: data }), {
-          status: res.status,
+      let successData = null;
+      let usedModel = null;
+      let allErrors = [];
+
+      for (const tryModel of uniqueModels) {
+        try {
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + apiKey,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: tryModel,
+              messages: messages,
+              temperature: 0.2,
+              max_tokens: 2048
+            })
+          });
+
+          const data = await res.json();
+
+          if (res.ok) {
+            successData = data;
+            usedModel = tryModel;
+            break;
+          }
+
+          // ثبت خطا و رفتن به مدل بعدی
+          allErrors.push({
+            model: tryModel,
+            status: res.status,
+            code: data?.error?.code || "unknown",
+            message: data?.error?.message || "unknown"
+          });
+
+        } catch (e) {
+          allErrors.push({
+            model: tryModel,
+            status: 0,
+            code: "network",
+            message: e.message
+          });
+        }
+      }
+
+      if (!successData) {
+        return new Response(JSON.stringify({
+          error: "همه‌ی مدل‌ها با خطا مواجه شدند. لطفاً کمی صبر کنید یا بعداً دوباره تلاش کنید.",
+          details: allErrors
+        }), {
+          status: 503,
           headers: { ...cors, "Content-Type": "application/json" }
         });
       }
 
-      const answer = data.choices?.[0]?.message?.content || "(پاسخی دریافت نشد)";
+      const answer = successData.choices?.[0]?.message?.content || "(پاسخی دریافت نشد)";
 
-      return new Response(JSON.stringify({ answer }), {
+      return new Response(JSON.stringify({ answer, model: usedModel }), {
         status: 200,
         headers: { ...cors, "Content-Type": "application/json" }
       });
+
     } catch (e) {
       return new Response(
         JSON.stringify({ error: "خطای سرور: " + e.message }),
@@ -144,7 +192,6 @@ async function githubFetch(env, path, options = {}) {
   });
 }
 
-// تبدیل base64 به رشته‌ی UTF-8 (برای فارسی)
 function base64ToUtf8(base64) {
   const binary = atob(base64.replace(/\n/g, ""));
   const bytes = new Uint8Array(binary.length);
@@ -154,7 +201,6 @@ function base64ToUtf8(base64) {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-// تبدیل رشته‌ی UTF-8 به base64
 function utf8ToBase64(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = "";
