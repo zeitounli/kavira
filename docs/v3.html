@@ -665,4 +665,13 @@ inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKe
 modelSelect.value = selectedModel;
 renderKnowledge(); renderMessages(); pullKnowledge();
 
-if ("serviceWorker"
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js")
+      .then(() => console.log("✅ Service Worker ثبت شد"))
+      .catch((err) => console.error("❌ خطای Service Worker:", err));
+  });
+}
+</script>
+</body>
+</html>
