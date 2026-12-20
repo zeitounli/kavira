@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>کاویرا — اتاق گفتگو (نسخه ۲)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Tahoma, "Vazirmatn", sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
+  header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; gap: 8px; flex-wrap: wrap; }
+  header h1 { font-size: 15px; color: #38bdf8; }
+  header .btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  header button { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 6px 9px; border-radius: 8px; font-family: inherit; cursor: pointer; font-size: 11px; }
+  header button:hover { background: #334155; }
+  #model-select { background: #0f172a; border: 1px solid #475569; color: #cbd5e1; padding: 6px 8px; border-radius: 8px; font-family: inherit; font-size: 11px; cursor: pointer; outline: none; }
+  #knowledge-panel { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 16px; display: none; max-height: 45vh; overflow-y: auto; }
+  #knowledge-panel.open { display: block; }
+  #knowledge-panel h3 { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+  .k-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .k-item .k-text { flex: 1; white-space: pre-wrap; line-height: 1.6; }
+  .k-item .k-del { background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0 4px; }
+  #k-form { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  #k-input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 13px; resize: none; min-height: 38px; }
+  #k-add { background: #16a34a; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  #k-import { background: #7c3aed; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  #k-sync { background: #0891b2; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  #k-export { background: #d97706; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  #k-clear-all { background: #dc2626; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.7; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
+  .msg.user { background: #2563eb; color: white; align-self: flex-start; border-bottom-right-radius: 4px; }
+  .msg.assistant { background: #334155; color: #e2e8f0; align-self: flex-end; border-bottom-left-radius: 4px; }
+  .msg.error { background: #7f1d1d; color: #fecaca; align-self: center; font-size: 13px; }
+  .msg .meta { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; }
+  .msg .timestamp { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; opacity: 0.8; }
+  .msg.user .timestamp { color: #cbd5e1; }
+  #input-bar { display: flex; gap: 8px; padding: 12px; background: #1e293b; border-top: 1px solid #334155; align-items: center; }
+  #input { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; }
+  #input:focus { border-color: #38bdf8; }
+  #send { background: #2563eb; color: white; border: none; border-radius: 10px; padding: 0 20px; height: 44px; font-family: inherit; font-size: 14px; cursor: pointer; font-weight: bold; }
+  #send:disabled { background: #475569; cursor: not-allowed; }
+  #mic { background: #475569; color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s; }
+  #mic:hover { background: #64748b; }
+  #mic.recording { background: #dc2626; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+  .typing { color: #94a3b8; font-style: italic; }
+  .sync-status { font-size: 10px; color: #64748b; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 کاویرا — اتاق گفتگو</h1>
+  <div class="btns">
+    <select id="model-select" onchange="changeModel()" title="مدل فعال">
+      <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
+    </select>
+    <button onclick="toggleKnowledge()">📚 دانش من</button>
+    <button onclick="exportPdf()">🖨️ خروجی PDF</button>
+    <button onclick="exportChatCsv()">📊 خروجی Excel گفتگو</button>
+    <button onclick="shareChat()">📤 اشتراک‌گذاری</button>
+    <button onclick="clearChat()">🗑️ پاک‌کردن</button>
+  </div>
+</header>
+
+<div id="knowledge-panel">
+  <h3>پرونده‌های دانش (نسخه‌ی ۲ — تمیز)</h3>
+  <div id="sync-status" class="sync-status">وضعیت: در حال بررسی...</div>
+  <div id="k-list"></div>
+  <div id="k-form">
+    <textarea id="k-input" placeholder="متن دانش را اینجا بنویسید..."></textarea>
+    <button id="k-add" onclick="addKnowledge()">افزودن</button>
+    <button id="k-import" onclick="importKnowledge()">📥 درون‌ریزی از فایل</button>
+    <button id="k-sync" onclick="syncNow()">🔄 همگام‌سازی</button>
+    <button id="k-export" onclick="exportKnowledgeCsv()">📊 خروجی Excel دانش</button>
+    <button id="k-clear-all" onclick="clearAllKnowledge()">🗑️ پاک‌کردن همه</button>
+  </div>
+</div>
+
+<div id="messages"></div>
+
+<div id="input-bar">
+  <button id="mic" onclick="toggleMic()" title="ورود صوتی">🎤</button>
+  <input id="input" type="text" placeholder="سؤال خود را بنویسید یا با میکروفون بگویید..." autocomplete="off">
+  <button id="send" onclick="sendMessage()">ارسال</button>
+</div>
+
+<script>
+const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
+const KNOWLEDGE_URL = WORKER_URL + "knowledge";
+const messagesEl = document.getElementById("messages");
+const inputEl = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const micBtn = document.getElementById("mic");
+const kPanel = document.getElementById("knowledge-panel");
+const kList = document.getElementById("k-list");
+const kInput = document.getElementById("k-input");
+const modelSelect = document.getElementById("model-select");
+const syncStatusEl = document.getElementById("sync-status");
+
+let knowledge = [];
+let history = [];
+let selectedModel = "openai/gpt-oss-120b";
+let recognition = null;
+let isRecording = false;
+
+function setSyncStatus(text, color = "#64748b") { syncStatusEl.textContent = text; syncStatusEl.style.color = color; }
+function changeModel() { selectedModel = modelSelect.value; }
+
+function toPersianDigits(str) {
+  const persian = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+  return String(str).replace(/\d/g, d => persian[+d]);
+}
+
+function toShamsi(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
+  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  const gy2 = (gy <= 1600) ? gy - 621 : gy - 1600;
+  const gd2 = (gm > 2) ? gd + g_d_m[gm - 1] + 1 : gd + g_d_m[gm - 1];
+  let days = (365 * gy2) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd2 - 80;
+  jy += 33 * Math.floor(days / 12053); days %= 12053;
+  jy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + ((days < 186) ? days % 31 : (days - 186) % 30);
+  return { jy, jm, jd };
+}
+
+function formatPersianDate(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const { jy, jm, jd } = toShamsi(d);
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, "0");
+  return toPersianDigits(`${jy}/${pad(jm)}/${pad(jd)} — ${hh}:${mm}`);
+}
+
+function renderKnowledge() {
+  kList.innerHTML = "";
+  if (knowledge.length === 0) return kList.innerHTML = '<p style="color:#64748b;font-size:12px;">هنوز دانشی اضافه نشده است.</p>';
+  knowledge.forEach((text, idx) => {
+    const div = document.createElement("div"); div.className = "k-item";
+    const span = document.createElement("span"); span.className = "k-text"; span.textContent = text;
+    const del = document.createElement("button"); del.className = "k-del"; del.textContent = "✕";
+    del.onclick = () => { knowledge.splice(idx, 1); renderKnowledge(); pushKnowledge(); };
+    div.appendChild(span); div.appendChild(del); kList.appendChild(div);
+  });
+}
+
+async function pullKnowledge() {
+  try {
+    setSyncStatus("در حال خواندن از GitHub...", "#0891b2");
+    const res = await fetch(KNOWLEDGE_URL);
+    if (!res.ok) return setSyncStatus("خطا در خواندن: " + res.status, "#ef4444");
+    const data = await res.json();
+    knowledge = (data.items || []).map(x => x.text || x).filter(Boolean);
+    renderKnowledge();
+    setSyncStatus("همگام شد ✓ (" + knowledge.length + " مورد)", "#16a34a");
+  } catch (e) { setSyncStatus("خطای شبکه: " + e.message, "#ef4444"); }
+}
+
+async function pushKnowledge() {
+  try {
+    setSyncStatus("در حال ذخیره در GitHub...", "#0891b2");
+    const items = knowledge.map((text, i) => ({ id: String(i + 1), text }));
+    const res = await fetch(KNOWLEDGE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+    if (!res.ok) return setSyncStatus("خطا در ذخیره: " + res.status, "#ef4444");
+    setSyncStatus("ذخیره شد ✓ (" + knowledge.length + " مورد)", "#16a34a");
+  } catch (e) { setSyncStatus("خطای شبکه: " + e.message, "#ef4444"); }
+}
+
+async function clearAllKnowledge() {
+  if (!confirm("همه‌ی دانش‌ها پاک شوند؟")) return;
+  knowledge = [];
+  renderKnowledge();
+  try {
+    const res = await fetch(KNOWLEDGE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [] }) });
+    if (!res.ok) return setSyncStatus("خطا در پاک‌سازی: " + res.status, "#ef4444");
+    setSyncStatus("همه‌ی دانش‌ها پاک شدند ✓", "#16a34a");
+  } catch (e) { setSyncStatus("خطای شبکه: " + e.message, "#ef4444"); }
+}
+
+function addKnowledge() {
+  const text = kInput.value.trim(); if (!text) return;
+  knowledge.push(text); kInput.value = ""; renderKnowledge(); pushKnowledge();
+}
+
+function toggleKnowledge() { kPanel.classList.toggle("open"); if (kPanel.classList.contains("open")) pullKnowledge(); }
+function syncNow() { pullKnowledge(); }
+
+function renderMessages() {
+  messagesEl.innerHTML = "";
+  history.forEach(m => {
+    const div = document.createElement("div"); div.className = "msg " + m.role;
+    const textSpan = document.createElement("span"); textSpan.textContent = m.text; div.appendChild(textSpan);
+    if (m.timestamp) { const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(m.timestamp); div.appendChild(ts); }
+    if (m.model && m.role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "مدل: " + m.model; div.appendChild(meta); }
+    messagesEl.appendChild(div);
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMessage(text, role, model = null) {
+  const div = document.createElement("div"); div.className = "msg " + role;
+  const textSpan = document.createElement("span"); textSpan.textContent = text; div.appendChild(textSpan);
+  const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
+  if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "مدل: " + model; div.appendChild(meta); }
+  messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
+  history.push({ role, text, timestamp: new Date().toISOString(), model });
+  return div;
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim(); if (!text) return;
+  inputEl.value = ""; sendBtn.disabled = true;
+  const model = selectedModel;
+  addMessage(text, "user");
+  const typingDiv = addMessage("در حال فکر کردن...", "assistant"); typingDiv.classList.add("typing");
+  const contextHistory = history.slice(-13, -1);
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: text, knowledge, model, history: contextHistory })
+    });
+    const data = await res.json(); typingDiv.remove();
+    if (!res.ok) addMessage("خطا: " + JSON.stringify(data.error || data), "error");
+    else addMessage(data.answer || "(پاسخی دریافت نشد)", "assistant", model);
+  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه: " + e.message, "error"); }
+  finally { sendBtn.disabled = false; inputEl.focus(); }
+}
+
+function clearChat() { history = []; messagesEl.innerHTML = ""; }
+function exportPdf() { window.print(); }
+function exportChatCsv() { alert("خروجی Excel در نسخه ۲ ساده‌سازی شد."); }
+function shareChat() {
+  const text = history.map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text).join("\n\n---\n\n");
+  if (navigator.share) navigator.share({ title: "گفتگوی کاویرا", text });
+  else navigator.clipboard.writeText(text).then(() => alert("کپی شد."));
+}
+function toggleMic() { alert("ورود صوتی در نسخه ۲ ساده‌سازی شد."); }
+
+inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+modelSelect.value = selectedModel;
+renderKnowledge(); renderMessages(); pullKnowledge();
+</script>
+</body>
+</html>
