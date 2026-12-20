@@ -1,5 +1,7 @@
 package com.kavira.ui;
 
+import com.kavira.service.AiService;
+import com.kavira.service.ChatService;
 import com.kavira.util.PersianFormatter;
 import com.kavira.model.Insight;
 import com.kavira.model.InsightAnalytics;
@@ -52,6 +54,7 @@ public final class KaviraDashboard extends JFrame {
         }
     };
     private final JTable table = new JTable(tableModel);
+    private ChatService chatService;
 
     public KaviraDashboard(InsightService service) throws SQLException {
         this.service = service;
@@ -99,7 +102,6 @@ public final class KaviraDashboard extends JFrame {
         table.getColumnModel().getColumn(2).setPreferredWidth(100);
         table.getColumnModel().getColumn(3).setPreferredWidth(300);
 
-        // رندر فارسی برای ستون «شناسه»
         DefaultTableCellRenderer persianRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
@@ -192,6 +194,11 @@ public final class KaviraDashboard extends JFrame {
         actions.add(clearButton);
         actions.add(deleteButton);
         actions.add(saveButton);
+
+        JButton chatButton = new JButton("پرسش از AI");
+        chatButton.addActionListener(event -> openChatRoom());
+        actions.add(chatButton);
+
         editor.add(actions, BorderLayout.SOUTH);
         return editor;
     }
@@ -297,4 +304,25 @@ public final class KaviraDashboard extends JFrame {
     private void showError(Exception exception) {
         JOptionPane.showMessageDialog(this, exception.getMessage(), "خطای کاویرا", JOptionPane.ERROR_MESSAGE);
     }
-                               }
+
+    private ChatService getChatService() {
+        if (chatService == null) {
+            try {
+                chatService = new ChatService(AiService.fromEnv());
+            } catch (IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this,
+                        "کلید API تنظیم نشده است.\n" +
+                        "متغیر محیطی GROQ_API_KEY (پیشنهادی) یا NVIDIA_API_KEY را تنظیم کنید.",
+                        "خطای کاویرا", JOptionPane.ERROR_MESSAGE);
+                return null;
+            }
+        }
+        return chatService;
+    }
+
+    private void openChatRoom() {
+        ChatService cs = getChatService();
+        if (cs == null) return;
+        new KaviraChatRoom(cs).setVisible(true);
+    }
+}
