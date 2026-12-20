@@ -71,9 +71,9 @@ export default {
       // ساخت آرایه‌ی messages با حافظه‌ی گفتگو
       const messages = [{ role: "system", content: systemPrompt }];
 
-      // افزودن ۶ پیام آخر (۳ رفت و برگشت) به‌عنوان context
+      // افزودن ۱۲ پیام آخر (۶ رفت و برگشت) به‌عنوان context
       if (Array.isArray(history) && history.length > 0) {
-        const recent = history.slice(-6);
+        const recent = history.slice(-12);
         for (const msg of recent) {
           const role = msg.role === "user" ? "user" : "assistant";
           const content = msg.text || "";
