@@ -17,6 +17,7 @@ export default {
     try {
       const body = await request.json();
       const question = body.question || "";
+      const knowledge = body.knowledge || [];
       const model = body.model || "openai/gpt-oss-120b";
 
       if (!question.trim()) {
@@ -34,6 +35,20 @@ export default {
         });
       }
 
+      let knowledgeText = "";
+      if (Array.isArray(knowledge) && knowledge.length > 0) {
+        knowledgeText =
+          "\n\nدانش سازمانی موجود (از پرونده‌های Kavira):\n" +
+          knowledge
+            .map((k, i) => `${i + 1}. ${k}`)
+            .join("\n");
+      }
+
+      const systemPrompt =
+        "You are a helpful assistant for Kavira, a Persian enterprise intelligence platform. " +
+        "Always respond in Persian. Use the provided knowledge if relevant." +
+        knowledgeText;
+
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -43,10 +58,7 @@ export default {
         body: JSON.stringify({
           model: model,
           messages: [
-            {
-              role: "system",
-              content: "You are a helpful assistant for Kavira, a Persian enterprise intelligence platform. Always respond in Persian."
-            },
+            { role: "system", content: systemPrompt },
             { role: "user", content: question }
           ],
           temperature: 0.7,
