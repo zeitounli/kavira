@@ -94,6 +94,7 @@
     font-family: inherit; font-size: 10px; cursor: pointer; outline: none; max-width: 110px;
   }
 
+  /* پنل دانش */
   #knowledge-panel {
     background: #131c2e; border-bottom: 1px solid rgba(56, 189, 248, 0.15);
     padding: 12px 14px; display: none; max-height: 45vh; overflow-y: auto;
@@ -143,6 +144,60 @@
   .sync-status {
     font-size: 10px; color: #64748b; margin-bottom: 8px;
     padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.5);
+  }
+
+  /* پنل جستجو */
+  #search-panel {
+    background: #131c2e; border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    padding: 12px 14px; display: none; flex-shrink: 0;
+    animation: slideDown 0.25s ease;
+  }
+  #search-panel.open { display: block; }
+  #search-input {
+    width: 100%; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(71, 85, 105, 0.5);
+    background: #0f172a; color: #e2e8f0;
+    font-family: inherit; font-size: 13px; outline: none;
+    margin-bottom: 8px;
+  }
+  #search-input:focus { border-color: #38bdf8; }
+  #search-results {
+    max-height: 30vh; overflow-y: auto;
+  }
+  .search-result {
+    background: #0f172a;
+    border: 1px solid rgba(71, 85, 105, 0.4);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .search-result:hover {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .search-result .sr-role {
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .search-result .sr-role.user { color: #60a5fa; }
+  .search-result .sr-role.assistant { color: #34d399; }
+  .search-result .sr-text {
+    color: #cbd5e1;
+    line-height: 1.6;
+  }
+  .search-result .sr-time {
+    font-size: 9px;
+    color: #64748b;
+    margin-top: 4px;
+  }
+  .search-empty {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    padding: 12px;
   }
 
   #messages {
@@ -222,7 +277,7 @@
 
   @media print {
     body { background: white; color: black; height: auto; display: block; }
-    header, #knowledge-panel, #input-bar, .btns, #login-screen { display: none !important; }
+    header, #knowledge-panel, #search-panel, #input-bar, .btns, #login-screen { display: none !important; }
     #messages { overflow: visible; padding: 0; display: block; }
     .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
     .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
@@ -259,6 +314,7 @@
     <select id="model-select" onchange="changeModel()" title="مدل فعال">
       <option value="openai/gpt-oss-120b">GPT-OSS</option>
     </select>
+    <button class="icon-btn" onclick="toggleSearch()" title="جستجو در گفتگو">🔍</button>
     <button class="icon-btn" onclick="toggleKnowledge()" title="دانش من">📚</button>
     <button class="icon-btn" onclick="exportPdf()" title="خروجی PDF">🖨️</button>
     <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel گفتگو">📊</button>
@@ -268,6 +324,12 @@
     <button class="icon-btn" onclick="logout()" title="خروج از حساب">🚪</button>
   </div>
 </header>
+
+<!-- پنل جستجو -->
+<div id="search-panel">
+  <input id="search-input" type="text" placeholder="جستجو در گفتگو..." oninput="performSearch()" autocomplete="off">
+  <div id="search-results"></div>
+</div>
 
 <div id="knowledge-panel">
   <h3>📚 پرونده‌های دانش</h3>
@@ -351,6 +413,9 @@ const kList = document.getElementById("k-list");
 const kInput = document.getElementById("k-input");
 const modelSelect = document.getElementById("model-select");
 const syncStatusEl = document.getElementById("sync-status");
+const searchPanel = document.getElementById("search-panel");
+const searchInput = document.getElementById("search-input");
+const searchResults = document.getElementById("search-results");
 
 let knowledge = [];
 let history = JSON.parse(localStorage.getItem("kavira_history_v3") || "[]");
@@ -528,6 +593,44 @@ function importKnowledge() {
 
 function toggleKnowledge() { kPanel.classList.toggle("open"); if (kPanel.classList.contains("open")) pullKnowledge(); }
 function syncNow() { pullKnowledge(); }
+
+// === جستجو در تاریخچه ===
+function toggleSearch() {
+  searchPanel.classList.toggle("open");
+  if (searchPanel.classList.contains("open")) {
+    searchInput.value = "";
+    searchResults.innerHTML = '<div class="search-empty">عبارت جستجو را وارد کنید</div>';
+    searchInput.focus();
+  }
+}
+
+function performSearch() {
+  const query = searchInput.value.trim().toLowerCase();
+  if (!query) {
+    searchResults.innerHTML = '<div class="search-empty">عبارت جستجو را وارد کنید</div>';
+    return;
+  }
+  const matches = history.filter(m => m.text && m.text.toLowerCase().includes(query));
+  if (matches.length === 0) {
+    searchResults.innerHTML = '<div class="search-empty">نتیجه‌ای یافت نشد</div>';
+    return;
+  }
+  searchResults.innerHTML = "";
+  matches.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "search-result";
+    div.innerHTML = '<div class="sr-role ' + m.role + '">' + (m.role === "user" ? "👤 شما" : "🤖 کاویرا") + '</div>' +
+                   '<div class="sr-text"></div>' +
+                   '<div class="sr-time">' + (m.timestamp ? formatPersianDate(m.timestamp) : "") + '</div>';
+    div.querySelector(".sr-text").textContent = m.text.length > 200 ? m.text.substring(0, 200) + "..." : m.text;
+    div.onclick = () => {
+      // اسکرول به پیام
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      toggleSearch();
+    };
+    searchResults.appendChild(div);
+  });
+}
 
 function renderMessages() {
   messagesEl.innerHTML = "";
