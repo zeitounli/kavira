@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Reset Kavira</title></head>
+<body style="font-family:Tahoma;direction:rtl;padding:20px;background:#0f172a;color:#e2e8f0;">
+<h2>پاک‌سازی کامل حافظه‌ی کاویرا</h2>
+<p id="status">در حال پاک‌سازی...</p>
+<script>
+  localStorage.removeItem("kavira_knowledge");
+  localStorage.removeItem("kavira_knowledge_clean");
+  localStorage.removeItem("kavira_history");
+  localStorage.removeItem("kavira_history_clean");
+  localStorage.removeItem("kavira_clean_v2");
+  localStorage.removeItem("kavira_model");
+  document.getElementById("status").textContent = "✅ همه‌ی داده‌های محلی پاک شد. حالا به صفحه‌ی چت برگردید.";
+</script>
+<p><a href="https://zeitounli.github.io/kavira/kavira.html" style="color:#38bdf8;">بازگشت به اتاق گفتگو</a></p>
+</body>
+</html>
