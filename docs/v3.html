@@ -2,59 +2,345 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>کاویرا — اتاق گفتگو</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1e293b">
+<meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon-192.png">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Tahoma, "Vazirmatn", sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
-  header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; gap: 8px; flex-wrap: wrap; }
-  header h1 { font-size: 15px; color: #38bdf8; }
-  header .btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
-  header button { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 6px 9px; border-radius: 8px; font-family: inherit; cursor: pointer; font-size: 11px; }
-  header button:hover { background: #334155; }
-  #model-select { background: #0f172a; border: 1px solid #475569; color: #cbd5e1; padding: 6px 8px; border-radius: 8px; font-family: inherit; font-size: 11px; cursor: pointer; outline: none; }
-  #knowledge-panel { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 16px; display: none; max-height: 45vh; overflow-y: auto; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: "Vazirmatn", Tahoma, sans-serif;
+    background: #0b1220;
+    color: #e2e8f0;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* هدر */
+  header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  header h1 {
+    font-size: 15px;
+    font-weight: bold;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  header .btns {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  header .icon-btn {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(71, 85, 105, 0.4);
+    border: 1px solid rgba(100, 116, 139, 0.3);
+    border-radius: 10px;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  header .icon-btn:hover, header .icon-btn:active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
+    transform: scale(1.05);
+  }
+  #model-select {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(100, 116, 139, 0.3);
+    color: #94a3b8;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 10px;
+    cursor: pointer;
+    outline: none;
+    max-width: 110px;
+  }
+
+  /* پنل دانش */
+  #knowledge-panel {
+    background: #131c2e;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    padding: 12px 14px;
+    display: none;
+    max-height: 45vh;
+    overflow-y: auto;
+    animation: slideDown 0.25s ease;
+    flex-shrink: 0;
+  }
   #knowledge-panel.open { display: block; }
-  #knowledge-panel h3 { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
-  .k-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .k-item .k-text { flex: 1; white-space: pre-wrap; line-height: 1.6; }
-  .k-item .k-del { background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0 4px; }
-  #k-form { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  #k-input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 13px; resize: none; min-height: 38px; }
-  #k-add { background: #16a34a; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
-  #k-import { background: #7c3aed; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
-  #k-sync { background: #0891b2; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
-  #k-export { background: #d97706; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
-  #k-clear-all { background: #dc2626; color: white; border: none; border-radius: 8px; padding: 0 14px; font-family: inherit; font-size: 13px; cursor: pointer; }
-  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.7; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
-  .msg.user { background: #2563eb; color: white; align-self: flex-start; border-bottom-right-radius: 4px; }
-  .msg.assistant { background: #334155; color: #e2e8f0; align-self: flex-end; border-bottom-left-radius: 4px; }
-  .msg.error { background: #7f1d1d; color: #fecaca; align-self: center; font-size: 13px; }
-  .msg .meta { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; }
-  .msg .timestamp { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; opacity: 0.8; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #knowledge-panel h3 {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .k-item {
+    background: #0f172a;
+    border: 1px solid rgba(71, 85, 105, 0.4);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .k-item:hover { border-color: rgba(56, 189, 248, 0.4); }
+  .k-item .k-text { flex: 1; white-space: pre-wrap; line-height: 1.6; color: #cbd5e1; }
+  .k-item .k-del {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 4px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .k-item .k-del:hover { background: rgba(239, 68, 68, 0.15); }
+
+  #k-form {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  #k-input {
+    flex: 1;
+    min-width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(71, 85, 105, 0.5);
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 13px;
+    resize: none;
+    min-height: 44px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  #k-input:focus { border-color: #38bdf8; }
+  #k-form button {
+    flex: 1;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 90px;
+  }
+  #k-add { background: #16a34a; color: white; }
+  #k-add:hover { background: #15803d; }
+  #k-import { background: #7c3aed; color: white; }
+  #k-import:hover { background: #6d28d9; }
+  #k-sync { background: #0891b2; color: white; }
+  #k-sync:hover { background: #0e7490; }
+  #k-export { background: #d97706; color: white; }
+  #k-export:hover { background: #b45309; }
+  #k-clear-all { background: #dc2626; color: white; }
+  #k-clear-all:hover { background: #b91c1c; }
+
+  .sync-status {
+    font-size: 10px;
+    color: #64748b;
+    margin-bottom: 8px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.5);
+  }
+
+  /* ناحیه پیام‌ها */
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+  .msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    line-height: 1.75;
+    font-size: 14px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    animation: msgIn 0.25s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: white;
+    align-self: flex-start;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.assistant {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: #e2e8f0;
+    align-self: flex-end;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.error {
+    background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
+    color: #fecaca;
+    align-self: center;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .msg .meta {
+    font-size: 9px;
+    color: #94a3b8;
+    margin-top: 4px;
+    display: block;
+    opacity: 0.7;
+  }
+  .msg.user .meta { color: #cbd5e1; }
+  .msg .timestamp {
+    font-size: 9px;
+    color: #64748b;
+    margin-top: 4px;
+    display: block;
+    opacity: 0.7;
+  }
   .msg.user .timestamp { color: #cbd5e1; }
-  #input-bar { display: flex; gap: 8px; padding: 12px; background: #1e293b; border-top: 1px solid #334155; align-items: center; }
-  #input { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; }
-  #input:focus { border-color: #38bdf8; }
-  #send { background: #2563eb; color: white; border: none; border-radius: 10px; padding: 0 20px; height: 44px; font-family: inherit; font-size: 14px; cursor: pointer; font-weight: bold; }
-  #send:disabled { background: #475569; cursor: not-allowed; }
-  #mic { background: #475569; color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s; }
-  #mic:hover { background: #64748b; }
-  #mic.recording { background: #dc2626; animation: pulse 1.2s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
   .typing { color: #94a3b8; font-style: italic; }
-  .sync-status { font-size: 10px; color: #64748b; margin-bottom: 8px; }
+
+  /* خوشامد */
+  .welcome {
+    text-align: center;
+    color: #64748b;
+    padding: 40px 20px;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .welcome .big {
+    font-size: 36px;
+    margin-bottom: 8px;
+  }
+
+  /* نوار ورودی */
+  #input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-top: 1px solid rgba(56, 189, 248, 0.15);
+    align-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.3);
+  }
+  #mic {
+    background: rgba(71, 85, 105, 0.6);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  #mic:hover, #mic:active { background: #64748b; transform: scale(1.05); }
+  #mic.recording {
+    background: #dc2626;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+    70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+  }
+  #input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 24px;
+    border: 1px solid rgba(71, 85, 105, 0.5);
+    background: #0b1220;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  #input:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  }
+  #send {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-family: inherit;
+    font-size: 18px;
+    cursor: pointer;
+    font-weight: bold;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #send:hover, #send:active { transform: scale(1.05); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
+  #send:disabled { background: #475569; cursor: not-allowed; transform: none; box-shadow: none; }
+
   @media print {
     body { background: white; color: black; height: auto; display: block; }
     header, #knowledge-panel, #input-bar, .btns { display: none !important; }
     #messages { overflow: visible; padding: 0; display: block; }
-    .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; }
+    .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
     .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
     .msg.assistant { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
     .msg.error { background: #fee2e2; color: #7f1d1d; }
@@ -63,35 +349,37 @@
     .msg.assistant::before { content: "🤖 کاویرا:"; }
     .msg .meta { display: none; }
     .msg .timestamp { display: block; font-size: 9px; color: #64748b; }
+    .welcome { display: none; }
   }
 </style>
 </head>
 <body>
+
 <header>
-  <h1>💬 کاویرا — اتاق گفتگو</h1>
+  <h1>💬 کاویرا</h1>
   <div class="btns">
     <select id="model-select" onchange="changeModel()" title="مدل فعال">
-      <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
+      <option value="openai/gpt-oss-120b">GPT-OSS</option>
     </select>
-    <button onclick="toggleKnowledge()">📚 دانش من</button>
-    <button onclick="exportPdf()">🖨️ خروجی PDF</button>
-    <button onclick="exportChatCsv()">📊 خروجی Excel گفتگو</button>
-    <button onclick="shareChat()">📤 اشتراک‌گذاری</button>
-    <button onclick="clearChat()">🗑️ پاک‌کردن</button>
+    <button class="icon-btn" onclick="toggleKnowledge()" title="دانش من">📚</button>
+    <button class="icon-btn" onclick="exportPdf()" title="خروجی PDF">🖨️</button>
+    <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel گفتگو">📊</button>
+    <button class="icon-btn" onclick="shareChat()" title="اشتراک‌گذاری">📤</button>
+    <button class="icon-btn" onclick="clearChat()" title="پاک‌کردن">🗑️</button>
   </div>
 </header>
 
 <div id="knowledge-panel">
-  <h3>پرونده‌های دانش (نسخه ۳ — کامل)</h3>
+  <h3>📚 پرونده‌های دانش</h3>
   <div id="sync-status" class="sync-status">وضعیت: در حال بررسی...</div>
   <div id="k-list"></div>
   <div id="k-form">
     <textarea id="k-input" placeholder="متن دانش را اینجا بنویسید..."></textarea>
     <button id="k-add" onclick="addKnowledge()">افزودن</button>
-    <button id="k-import" onclick="importKnowledge()">📥 درون‌ریزی از فایل</button>
-    <button id="k-sync" onclick="syncNow()">🔄 همگام‌سازی</button>
-    <button id="k-export" onclick="exportKnowledgeCsv()">📊 خروجی Excel دانش</button>
-    <button id="k-clear-all" onclick="clearAllKnowledge()">🗑️ پاک‌کردن همه</button>
+    <button id="k-import" onclick="importKnowledge()">📥 درون‌ریزی</button>
+    <button id="k-sync" onclick="syncNow()">🔄 همگام</button>
+    <button id="k-export" onclick="exportKnowledgeCsv()">📊 خروجی</button>
+    <button id="k-clear-all" onclick="clearAllKnowledge()">🗑️ پاک‌کردن</button>
   </div>
 </div>
 
@@ -99,8 +387,8 @@
 
 <div id="input-bar">
   <button id="mic" onclick="toggleMic()" title="ورود صوتی">🎤</button>
-  <input id="input" type="text" placeholder="سؤال خود را بنویسید یا با میکروفون بگویید..." autocomplete="off">
-  <button id="send" onclick="sendMessage()">ارسال</button>
+  <input id="input" type="text" placeholder="سؤالت را بنویس..." autocomplete="off">
+  <button id="send" onclick="sendMessage()" title="ارسال">➤</button>
 </div>
 
 <script>
@@ -189,7 +477,7 @@ function exportChatCsv() {
 
 function renderKnowledge() {
   kList.innerHTML = "";
-  if (knowledge.length === 0) return kList.innerHTML = '<p style="color:#64748b;font-size:12px;">هنوز دانشی اضافه نشده است.</p>';
+  if (knowledge.length === 0) return kList.innerHTML = '<p style="color:#64748b;font-size:12px;text-align:center;">هنوز دانشی اضافه نشده است.</p>';
   knowledge.forEach((text, idx) => {
     const div = document.createElement("div"); div.className = "k-item";
     const span = document.createElement("span"); span.className = "k-text"; span.textContent = text;
@@ -295,21 +583,27 @@ function syncNow() { pullKnowledge(); }
 
 function renderMessages() {
   messagesEl.innerHTML = "";
+  if (history.length === 0) {
+    messagesEl.innerHTML = '<div class="welcome"><div class="big">🌿</div>سلام! من کاویرا هستم.<br>سؤالت را بپرس یا از میکروفون استفاده کن.</div>';
+    return;
+  }
   history.forEach(m => {
     const div = document.createElement("div"); div.className = "msg " + m.role;
     const textSpan = document.createElement("span"); textSpan.textContent = m.text; div.appendChild(textSpan);
     if (m.timestamp) { const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(m.timestamp); div.appendChild(ts); }
-    if (m.model && m.role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "مدل: " + m.model; div.appendChild(meta); }
+    if (m.model && m.role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + m.model; div.appendChild(meta); }
     messagesEl.appendChild(div);
   });
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function addMessage(text, role, model = null, save = true) {
+  const welcome = messagesEl.querySelector(".welcome");
+  if (welcome) welcome.remove();
   const div = document.createElement("div"); div.className = "msg " + role;
   const textSpan = document.createElement("span"); textSpan.textContent = text; div.appendChild(textSpan);
   const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
-  if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "مدل: " + model; div.appendChild(meta); }
+  if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + model; div.appendChild(meta); }
   messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
   if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); }
   return div;
@@ -335,7 +629,7 @@ async function sendMessage() {
 }
 
 function clearChat() {
-  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); messagesEl.innerHTML = ""; }
+  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); renderMessages(); }
 }
 
 function exportPdf() {
@@ -363,22 +657,12 @@ function toggleMic() {
     inputEl.value = (startValue ? startValue + " " : "") + transcript;
   };
   recognition.onerror = (event) => { if (event.error !== "aborted") alert("خطای میکروفون: " + event.error); };
-  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤال خود را بنویسید یا با میکروفون بگویید..."; inputEl.focus(); };
+  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤالت را بنویس..."; inputEl.focus(); };
   recognition.start();
 }
 
-inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 modelSelect.value = selectedModel;
 renderKnowledge(); renderMessages(); pullKnowledge();
 
-// ثبت Service Worker برای PWA
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("service-worker.js")
-      .then(() => console.log("✅ Service Worker ثبت شد"))
-      .catch((err) => console.error("❌ خطای Service Worker:", err));
-  });
-}
-</script>
-</body>
-</html>
+if ("serviceWorker"
