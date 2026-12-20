@@ -13,7 +13,6 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // مسیر مدیریت دانش: /knowledge
     if (path === "/knowledge") {
       if (request.method === "GET") {
         return await handleKnowledgeGet(env, cors);
@@ -24,7 +23,6 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
 
-    // مسیر پیش‌فرض چت (POST /)
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
@@ -69,7 +67,6 @@ export default {
         "5. Never add extra sections, tables, or details beyond what the knowledge contains. Keep the answer faithful to the source." +
         knowledgeText;
 
-      // ساخت آرایه‌ی پیام‌ها: system + تاریخچه + سؤال فعلی
       const messages = [{ role: "system", content: systemPrompt }];
 
       if (Array.isArray(history)) {
@@ -105,8 +102,7 @@ export default {
         });
       }
 
-      const answer =
-        data.choices?.[0]?.message?.content || "(پاسخی دریافت نشد)";
+      const answer = data.choices?.[0]?.message?.content || "(پاسخی دریافت نشد)";
 
       return new Response(JSON.stringify({ answer }), {
         status: 200,
@@ -148,6 +144,26 @@ async function githubFetch(env, path, options = {}) {
   });
 }
 
+// تبدیل base64 به رشته‌ی UTF-8 (برای فارسی)
+function base64ToUtf8(base64) {
+  const binary = atob(base64.replace(/\n/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+// تبدیل رشته‌ی UTF-8 به base64
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
 async function handleKnowledgeGet(env, cors) {
   try {
     const res = await githubFetch(env, "docs/k2.json", { method: "GET" });
@@ -165,10 +181,10 @@ async function handleKnowledgeGet(env, cors) {
       });
     }
     const data = await res.json();
-    const content = atob(data.content.replace(/\n/g, ""));
+    const content = base64ToUtf8(data.content);
     return new Response(content, {
       status: 200,
-      headers: { ...cors, "Content-Type": "application/json" }
+      headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
     });
   } catch (e) {
     return new Response(JSON.stringify({ error: e.message }), {
@@ -183,7 +199,6 @@ async function handleKnowledgePost(request, env, cors) {
     const body = await request.json();
     const items = body.items || [];
 
-    // خواندن sha فعلی فایل (برای به‌روزرسانی)
     let sha = null;
     try {
       const existing = await githubFetch(env, "docs/k2.json", { method: "GET" });
@@ -191,9 +206,7 @@ async function handleKnowledgePost(request, env, cors) {
         const existingData = await existing.json();
         sha = existingData.sha;
       }
-    } catch (e) {
-      // اگر فایل نبود، بدون sha می‌سازیم
-    }
+    } catch (e) {}
 
     const payload = {
       version: 1,
@@ -201,7 +214,7 @@ async function handleKnowledgePost(request, env, cors) {
       items: items
     };
 
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+    const encoded = utf8ToBase64(JSON.stringify(payload, null, 2));
 
     const putBody = {
       message: "docs: update k2.json from Kavira Chat",
