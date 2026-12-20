@@ -45,7 +45,6 @@
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
   .typing { color: #94a3b8; font-style: italic; }
   .sync-status { font-size: 10px; color: #64748b; margin-bottom: 8px; }
-
   @media print {
     body { background: white; color: black; height: auto; display: block; }
     header, #knowledge-panel, #input-bar, .btns { display: none !important; }
@@ -78,7 +77,7 @@
 </header>
 
 <div id="knowledge-panel">
-  <h3>پرونده‌های دانش (نسخه‌ی ۲ — تمیز)</h3>
+  <h3>پرونده‌های دانش (نسخه ۳ — کامل)</h3>
   <div id="sync-status" class="sync-status">وضعیت: در حال بررسی...</div>
   <div id="k-list"></div>
   <div id="k-form">
@@ -113,12 +112,12 @@ const modelSelect = document.getElementById("model-select");
 const syncStatusEl = document.getElementById("sync-status");
 
 let knowledge = [];
-let history = JSON.parse(localStorage.getItem("kavira_history_v2") || "[]");
+let history = JSON.parse(localStorage.getItem("kavira_history_v3") || "[]");
 let selectedModel = "openai/gpt-oss-120b";
 let recognition = null;
 let isRecording = false;
 
-function saveHistory() { localStorage.setItem("kavira_history_v2", JSON.stringify(history)); }
+function saveHistory() { localStorage.setItem("kavira_history_v3", JSON.stringify(history)); }
 function setSyncStatus(text, color = "#64748b") { syncStatusEl.textContent = text; syncStatusEl.style.color = color; }
 function changeModel() { selectedModel = modelSelect.value; }
 
@@ -172,14 +171,14 @@ function downloadCsv(filename, headerRow, rows) {
 function exportKnowledgeCsv() {
   if (knowledge.length === 0) return alert("دانشی برای خروجی وجود ندارد.");
   const header = ["ردیف", "متن دانش"];
-  const rows = knowledge.map((text, i) => [toPersianDigits(String(i + 1)), text]);
+  const rows = knowledge.map((text, i) => [String(i + 1), text]);
   downloadCsv("kavira-knowledge.csv", header, rows);
 }
 
 function exportChatCsv() {
   if (history.length === 0) return alert("گفتگویی برای خروجی وجود ندارد.");
   const header = ["ردیف", "نقش", "پیام", "تاریخ و زمان", "مدل"];
-  const rows = history.map((m, i) => [toPersianDigits(String(i + 1)), m.role === "user" ? "شما" : "کاویرا", m.text, m.timestamp ? formatPersianDate(m.timestamp) : "", m.model || ""]);
+  const rows = history.map((m, i) => [String(i + 1), m.role === "user" ? "شما" : "کاویرا", m.text, m.timestamp ? formatPersianDate(m.timestamp) : "", m.model || ""]);
   downloadCsv("kavira-chat.csv", header, rows);
 }
 
