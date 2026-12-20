@@ -13,7 +13,6 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // مسیر مدیریت دانش: /knowledge
     if (path === "/knowledge") {
       if (request.method === "GET") {
         return await handleKnowledgeGet(env, cors);
@@ -24,7 +23,6 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
 
-    // مسیر چت (POST /)
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
@@ -33,6 +31,7 @@ export default {
       const body = await request.json();
       const question = body.question || "";
       const knowledge = body.knowledge || [];
+      const history = body.history || [];
       const model = body.model || "openai/gpt-oss-120b";
 
       if (!question.trim()) {
@@ -65,8 +64,27 @@ export default {
         "2. Use ONLY the knowledge provided below. Do NOT invent or fabricate any facts, names, dates, addresses, phone numbers, certificates, or details that are not explicitly present in the provided knowledge.\n" +
         "3. If the knowledge is empty or does not contain enough information to answer the question, say clearly: «در دانش موجود اطلاعات کافی برای پاسخ به این سؤال وجود ندارد.» and ask the user to add the relevant data.\n" +
         "4. If the user asks about something not covered by the knowledge, do not guess. State that the information is not in the knowledge base.\n" +
-        "5. Never add extra sections, tables, or details beyond what the knowledge contains. Keep the answer faithful to the source." +
+        "5. Never add extra sections, tables, or details beyond what the knowledge contains. Keep the answer faithful to the source.\n" +
+        "6. You have access to the recent conversation history. Use it to understand follow-up questions (e.g. «همان مزرعه را بیشتر توضیح بده»). But still respect the knowledge boundaries above." +
         knowledgeText;
+
+      // ساخت آرایه‌ی messages با حافظه‌ی گفتگو
+      const messages = [{ role: "system", content: systemPrompt }];
+
+      // افزودن ۶ پیام آخر (۳ رفت و برگشت) به‌عنوان context
+      if (Array.isArray(history) && history.length > 0) {
+        const recent = history.slice(-6);
+        for (const msg of recent) {
+          const role = msg.role === "user" ? "user" : "assistant";
+          const content = msg.text || "";
+          if (content.trim()) {
+            messages.push({ role, content });
+          }
+        }
+      }
+
+      // پیام فعلی کاربر
+      messages.push({ role: "user", content: question });
 
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -76,10 +94,7 @@ export default {
         },
         body: JSON.stringify({
           model: model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: question }
-          ],
+          messages: messages,
           temperature: 0.2,
           max_tokens: 2048
         })
@@ -155,7 +170,6 @@ async function handleKnowledgeGet(env, cors) {
     }
     const data = await res.json();
 
-    // تبدیل base64 به بایت و سپس UTF-8
     const cleanContent = data.content.replace(/\n/g, "").replace(/\r/g, "");
     const binary = atob(cleanContent);
     const bytes = new Uint8Array(binary.length);
@@ -198,7 +212,6 @@ async function handleKnowledgePost(request, env, cors) {
 
     const jsonText = JSON.stringify(payload, null, 2);
 
-    // تبدیل UTF-8 به بایت و سپس base64
     const bytes = new TextEncoder().encode(jsonText);
     let binary = "";
     const chunkSize = 0x8000;
