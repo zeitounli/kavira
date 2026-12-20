@@ -539,4 +539,118 @@ function renderMessages() {
     const div = document.createElement("div"); div.className = "msg " + m.role;
     const textSpan = document.createElement("span"); textSpan.textContent = m.text; div.appendChild(textSpan);
     if (m.timestamp) { const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(m.timestamp); div.appendChild(ts); }
-    if (m.model && m.role === "assistant") {
+    if (m.model && m.role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + m.model; div.appendChild(meta); }
+    messagesEl.appendChild(div);
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMessage(text, role, model = null, save = true) {
+  const welcome = messagesEl.querySelector(".welcome");
+  if (welcome) welcome.remove();
+  const div = document.createElement("div"); div.className = "msg " + role;
+  const textSpan = document.createElement("span"); textSpan.textContent = text; div.appendChild(textSpan);
+  const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
+  if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + model; div.appendChild(meta); }
+  messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
+  if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); }
+  return div;
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim(); if (!text) return;
+  inputEl.value = ""; sendBtn.disabled = true;
+  const model = selectedModel;
+  addMessage(text, "user");
+  const typingDiv = addMessage("در حال فکر کردن...", "assistant", null, false); typingDiv.classList.add("typing");
+  const contextHistory = history.slice(-30, -1);
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: text, knowledge, model, history: contextHistory })
+    });
+    const data = await res.json(); typingDiv.remove();
+    if (!res.ok) addMessage("خطا: " + JSON.stringify(data.error || data), "error");
+    else addMessage(data.answer || "(پاسخی دریافت نشد)", "assistant", data.model || model);
+  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه: " + e.message, "error"); }
+  finally { sendBtn.disabled = false; inputEl.focus(); }
+}
+
+function clearChat() {
+  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); renderMessages(); }
+}
+
+function exportPdf() {
+  if (history.length === 0) return alert("گفتگویی برای خروجی وجود ندارد.");
+  window.print();
+}
+
+async function shareChat() {
+  if (history.length === 0) return alert("گفتگویی برای اشتراک‌گذاری وجود ندارد.");
+  const text = history.map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text + (m.timestamp ? "\n[" + formatPersianDate(m.timestamp) + "]" : "")).join("\n\n---\n\n");
+  if (navigator.share) { try { await navigator.share({ title: "گفتگوی کاویرا", text }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text); alert("گفتگو در حافظه کپی شد."); } catch (e) { alert("اشتراک‌گذاری پشتیبانی نمی‌شود."); } }
+}
+
+function toggleMic() {
+  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) return alert("ورود صوتی پشتیبانی نمی‌شود.");
+  if (isRecording) { if (recognition) recognition.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR(); recognition.lang = "fa-IR"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
+  const startValue = inputEl.value;
+  recognition.onstart = () => { isRecording = true; micBtn.classList.add("recording"); micBtn.textContent = "⏹"; inputEl.placeholder = "🎤 در حال شنیدن..."; };
+  recognition.onresult = (event) => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+    inputEl.value = (startValue ? startValue + " " : "") + transcript;
+  };
+  recognition.onerror = (event) => { if (event.error !== "aborted") alert("خطای میکروفون: " + event.error); };
+  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤالت را بنویس..."; inputEl.focus(); };
+  recognition.start();
+}
+
+async function testModels() {
+  const models = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "qwen/qwen3-32b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "gemma2-9b-it"
+  ];
+  const results = [];
+  for (const m of models) {
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: "سلام", model: m, knowledge: [] })
+      });
+      const data = await res.json();
+      if (res.ok && data.answer) {
+        results.push("✅ " + m);
+      } else {
+        results.push("❌ " + m + " — " + (data?.error?.code || data?.error?.message || "خطا"));
+      }
+    } catch (e) {
+      results.push("❌ " + m + " — خطای شبکه");
+    }
+  }
+  alert("نتیجه‌ی تست مدل‌ها:\n\n" + results.join("\n"));
+}
+
+inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+modelSelect.value = selectedModel;
+renderKnowledge(); renderMessages(); pullKnowledge();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js")
+      .then(() => console.log("✅ Service Worker ثبت شد"))
+      .catch((err) => console.error("❌ خطای Service Worker:", err));
+  });
+}
+</script>
+</body>
+</html>
