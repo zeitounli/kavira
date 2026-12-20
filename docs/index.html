@@ -30,6 +30,8 @@
   .msg.assistant { background: #334155; color: #e2e8f0; align-self: flex-end; border-bottom-left-radius: 4px; }
   .msg.error { background: #7f1d1d; color: #fecaca; align-self: center; font-size: 13px; }
   .msg .meta { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; }
+  .msg .timestamp { font-size: 10px; color: #94a3b8; margin-top: 4px; display: block; opacity: 0.8; }
+  .msg.user .timestamp { color: #cbd5e1; }
   #input-bar { display: flex; gap: 8px; padding: 12px; background: #1e293b; border-top: 1px solid #334155; align-items: center; }
   #input { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; }
   #input:focus { border-color: #38bdf8; }
@@ -57,6 +59,7 @@
     .msg.user::before { content: "👤 شما:"; }
     .msg.assistant::before { content: "🤖 کاویرا:"; }
     .msg .meta { display: none; }
+    .msg .timestamp { display: block; font-size: 9px; color: #64748b; }
   }
 </style>
 </head>
@@ -123,6 +126,39 @@ function setSyncStatus(text, color = "#64748b") {
 }
 
 function changeModel() { selectedModel = modelSelect.value; }
+
+// --- تبدیل تاریخ میلادی به شمسی ---
+function toShamsi(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const gy = d.getFullYear();
+  const gm = d.getMonth() + 1;
+  const gd = d.getDate();
+  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  const gy2 = (gy <= 1600) ? gy - 621 : gy - 1600;
+  const gd2 = (gm > 2) ? gd + g_d_m[gm - 1] + 1 : gd + g_d_m[gm - 1];
+  let days = (365 * gy2) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd2 - 80;
+  jy += 33 * Math.floor(days / 12053);
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + ((days < 186) ? days % 31 : (days - 186) % 30);
+  return { jy, jm, jd };
+}
+
+function formatPersianDate(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const { jy, jm, jd } = toShamsi(d);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${jy}/${pad(jm)}/${pad(jd)} — ${hh}:${mm}`;
+}
 
 function renderKnowledge() {
   kList.innerHTML = "";
@@ -261,6 +297,12 @@ function renderMessages() {
     const textSpan = document.createElement("span");
     textSpan.textContent = m.text;
     div.appendChild(textSpan);
+    if (m.timestamp) {
+      const ts = document.createElement("span");
+      ts.className = "timestamp";
+      ts.textContent = formatPersianDate(m.timestamp);
+      div.appendChild(ts);
+    }
     if (m.model && m.role === "assistant") {
       const meta = document.createElement("span");
       meta.className = "meta";
@@ -278,6 +320,10 @@ function addMessage(text, role, save = true, model = null) {
   const textSpan = document.createElement("span");
   textSpan.textContent = text;
   div.appendChild(textSpan);
+  const ts = document.createElement("span");
+  ts.className = "timestamp";
+  ts.textContent = formatPersianDate(new Date());
+  div.appendChild(ts);
   if (model && role === "assistant") {
     const meta = document.createElement("span");
     meta.className = "meta";
@@ -287,7 +333,7 @@ function addMessage(text, role, save = true, model = null) {
   messagesEl.appendChild(div);
   messagesEl.scrollTop = messagesEl.scrollHeight;
   if (save) {
-    const entry = { role, text };
+    const entry = { role, text, timestamp: new Date().toISOString() };
     if (model) entry.model = model;
     history.push(entry);
     saveHistory();
@@ -306,7 +352,6 @@ async function sendMessage() {
   const typingDiv = addMessage("در حال فکر کردن...", "assistant", false);
   typingDiv.classList.add("typing");
 
-  // ۱۲ پیام آخر (بدون پیام فعلی کاربر که همین الان اضافه شد)
   const contextHistory = history.slice(-13, -1);
 
   try {
@@ -358,7 +403,7 @@ async function shareChat() {
     return;
   }
   const text = history
-    .map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text)
+    .map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text + (m.timestamp ? "\n[" + formatPersianDate(m.timestamp) + "]" : ""))
     .join("\n\n---\n\n");
 
   if (navigator.share) {
