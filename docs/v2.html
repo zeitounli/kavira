@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>کاویرا — اتاق گفتگو (نسخه ۲)</title>
+<title>کاویرا — اتاق گفتگو</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Tahoma, "Vazirmatn", sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
@@ -45,6 +45,21 @@
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
   .typing { color: #94a3b8; font-style: italic; }
   .sync-status { font-size: 10px; color: #64748b; margin-bottom: 8px; }
+
+  @media print {
+    body { background: white; color: black; height: auto; display: block; }
+    header, #knowledge-panel, #input-bar, .btns { display: none !important; }
+    #messages { overflow: visible; padding: 0; display: block; }
+    .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; }
+    .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .msg.assistant { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .msg.error { background: #fee2e2; color: #7f1d1d; }
+    .msg::before { font-weight: bold; display: block; margin-bottom: 4px; }
+    .msg.user::before { content: "👤 شما:"; }
+    .msg.assistant::before { content: "🤖 کاویرا:"; }
+    .msg .meta { display: none; }
+    .msg .timestamp { display: block; font-size: 9px; color: #64748b; }
+  }
 </style>
 </head>
 <body>
@@ -98,11 +113,12 @@ const modelSelect = document.getElementById("model-select");
 const syncStatusEl = document.getElementById("sync-status");
 
 let knowledge = [];
-let history = [];
+let history = JSON.parse(localStorage.getItem("kavira_history_v2") || "[]");
 let selectedModel = "openai/gpt-oss-120b";
 let recognition = null;
 let isRecording = false;
 
+function saveHistory() { localStorage.setItem("kavira_history_v2", JSON.stringify(history)); }
 function setSyncStatus(text, color = "#64748b") { syncStatusEl.textContent = text; syncStatusEl.style.color = color; }
 function changeModel() { selectedModel = modelSelect.value; }
 
@@ -133,6 +149,38 @@ function formatPersianDate(date) {
   const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
   const pad = (n) => String(n).padStart(2, "0");
   return toPersianDigits(`${jy}/${pad(jm)}/${pad(jd)} — ${hh}:${mm}`);
+}
+
+function csvEscape(value) {
+  const s = String(value == null ? "" : value);
+  if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function downloadCsv(filename, headerRow, rows) {
+  const lines = [headerRow.map(csvEscape).join(",")];
+  rows.forEach(r => lines.push(r.map(csvEscape).join(",")));
+  const csv = "\uFEFF" + lines.join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportKnowledgeCsv() {
+  if (knowledge.length === 0) return alert("دانشی برای خروجی وجود ندارد.");
+  const header = ["ردیف", "متن دانش"];
+  const rows = knowledge.map((text, i) => [toPersianDigits(String(i + 1)), text]);
+  downloadCsv("kavira-knowledge.csv", header, rows);
+}
+
+function exportChatCsv() {
+  if (history.length === 0) return alert("گفتگویی برای خروجی وجود ندارد.");
+  const header = ["ردیف", "نقش", "پیام", "تاریخ و زمان", "مدل"];
+  const rows = history.map((m, i) => [toPersianDigits(String(i + 1)), m.role === "user" ? "شما" : "کاویرا", m.text, m.timestamp ? formatPersianDate(m.timestamp) : "", m.model || ""]);
+  downloadCsv("kavira-chat.csv", header, rows);
 }
 
 function renderKnowledge() {
@@ -185,6 +233,59 @@ function addKnowledge() {
   knowledge.push(text); kInput.value = ""; renderKnowledge(); pushKnowledge();
 }
 
+function importKnowledge() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,.txt,.csv,application/json,text/plain,text/csv";
+  input.onchange = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = ev.target.result;
+      let imported = [];
+      const fileName = (file.name || "").toLowerCase();
+      if (fileName.endsWith(".json")) {
+        try {
+          const parsed = JSON.parse(content);
+          imported = Array.isArray(parsed) ? parsed.map(item => {
+            if (typeof item === "string") return item;
+            if (item && typeof item === "object") {
+              if (item.text) return item.text;
+              const parts = [];
+              if (item.title) parts.push("عنوان: " + item.title);
+              if (item.category) parts.push("دسته: " + item.category);
+              if (item.details) parts.push("جزئیات: " + item.details);
+              return parts.length ? parts.join(" | ") : JSON.stringify(item);
+            }
+            return String(item);
+          }) : [String(parsed)];
+        } catch (err) { imported = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean); }
+      } else if (fileName.endsWith(".csv")) {
+        const lines = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length === 0) return alert("فایل CSV خالی است.");
+        const sep = lines[0].includes(";") ? ";" : ",";
+        const header = lines[0].split(sep).map(h => h.trim());
+        let textColIndex = header.findIndex(h => ["متن دانش", "متن", "دانش", "text", "details"].some(k => h.toLowerCase().includes(k)));
+        const startRow = textColIndex >= 0 ? 1 : 0;
+        for (let r = startRow; r < lines.length; r++) {
+          const cells = lines[r].split(sep).map(c => c.trim());
+          let text = textColIndex >= 0 && cells[textColIndex] ? cells[textColIndex] : (cells.length >= 2 && /^\d+$/.test(cells[0]) ? cells[1] : lines[r]);
+          text = text.replace(/^"|"$/g, "").trim();
+          if (text) imported.push(text);
+        }
+      } else {
+        imported = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      }
+      if (imported.length === 0) return alert("فایل خالی بود.");
+      imported.forEach(item => knowledge.push(item));
+      renderKnowledge(); pushKnowledge();
+      alert(imported.length + " مورد اضافه شد. (مجموع: " + knowledge.length + ")");
+    };
+    reader.readAsText(file, "utf-8");
+  };
+  input.click();
+}
+
 function toggleKnowledge() { kPanel.classList.toggle("open"); if (kPanel.classList.contains("open")) pullKnowledge(); }
 function syncNow() { pullKnowledge(); }
 
@@ -200,13 +301,13 @@ function renderMessages() {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-function addMessage(text, role, model = null) {
+function addMessage(text, role, model = null, save = true) {
   const div = document.createElement("div"); div.className = "msg " + role;
   const textSpan = document.createElement("span"); textSpan.textContent = text; div.appendChild(textSpan);
   const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
   if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "مدل: " + model; div.appendChild(meta); }
   messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
-  history.push({ role, text, timestamp: new Date().toISOString(), model });
+  if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); }
   return div;
 }
 
@@ -215,7 +316,7 @@ async function sendMessage() {
   inputEl.value = ""; sendBtn.disabled = true;
   const model = selectedModel;
   addMessage(text, "user");
-  const typingDiv = addMessage("در حال فکر کردن...", "assistant"); typingDiv.classList.add("typing");
+  const typingDiv = addMessage("در حال فکر کردن...", "assistant", null, false); typingDiv.classList.add("typing");
   const contextHistory = history.slice(-13, -1);
   try {
     const res = await fetch(WORKER_URL, {
@@ -229,15 +330,38 @@ async function sendMessage() {
   finally { sendBtn.disabled = false; inputEl.focus(); }
 }
 
-function clearChat() { history = []; messagesEl.innerHTML = ""; }
-function exportPdf() { window.print(); }
-function exportChatCsv() { alert("خروجی Excel در نسخه ۲ ساده‌سازی شد."); }
-function shareChat() {
-  const text = history.map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text).join("\n\n---\n\n");
-  if (navigator.share) navigator.share({ title: "گفتگوی کاویرا", text });
-  else navigator.clipboard.writeText(text).then(() => alert("کپی شد."));
+function clearChat() {
+  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); messagesEl.innerHTML = ""; }
 }
-function toggleMic() { alert("ورود صوتی در نسخه ۲ ساده‌سازی شد."); }
+
+function exportPdf() {
+  if (history.length === 0) return alert("گفتگویی برای خروجی وجود ندارد.");
+  window.print();
+}
+
+async function shareChat() {
+  if (history.length === 0) return alert("گفتگویی برای اشتراک‌گذاری وجود ندارد.");
+  const text = history.map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text + (m.timestamp ? "\n[" + formatPersianDate(m.timestamp) + "]" : "")).join("\n\n---\n\n");
+  if (navigator.share) { try { await navigator.share({ title: "گفتگوی کاویرا", text }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text); alert("گفتگو در حافظه کپی شد."); } catch (e) { alert("اشتراک‌گذاری پشتیبانی نمی‌شود."); } }
+}
+
+function toggleMic() {
+  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) return alert("ورود صوتی پشتیبانی نمی‌شود.");
+  if (isRecording) { if (recognition) recognition.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR(); recognition.lang = "fa-IR"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
+  const startValue = inputEl.value;
+  recognition.onstart = () => { isRecording = true; micBtn.classList.add("recording"); micBtn.textContent = "⏹"; inputEl.placeholder = "🎤 در حال شنیدن..."; };
+  recognition.onresult = (event) => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+    inputEl.value = (startValue ? startValue + " " : "") + transcript;
+  };
+  recognition.onerror = (event) => { if (event.error !== "aborted") alert("خطای میکروفون: " + event.error); };
+  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤال خود را بنویسید یا با میکروفون بگویید..."; inputEl.focus(); };
+  recognition.start();
+}
 
 inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
 modelSelect.value = selectedModel;
