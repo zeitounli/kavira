@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>کاویرا — اتاق گفتگو</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e293b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="https://raw.githubusercontent.com/zeitounli/kavira/main/docs/icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Tahoma, "Vazirmatn", sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
@@ -365,6 +370,15 @@ function toggleMic() {
 inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
 modelSelect.value = selectedModel;
 renderKnowledge(); renderMessages(); pullKnowledge();
+
+// ثبت Service Worker برای PWA
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js")
+      .then(() => console.log("✅ Service Worker ثبت شد"))
+      .catch((err) => console.error("❌ خطای Service Worker:", err));
+  });
+}
 </script>
 </body>
 </html>
