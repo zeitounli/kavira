@@ -21,6 +21,101 @@
     flex-direction: column;
   }
 
+  /* صفحه ورود */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  #login-screen .login-card {
+    background: rgba(30, 41, 59, 0.9);
+    backdrop-filter: blur(10px);
+    padding: 32px 24px;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(56, 189, 248, 0.15);
+    text-align: center;
+  }
+  #login-screen .login-icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  #login-screen h2 {
+    color: #38bdf8;
+    font-size: 22px;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+  #login-screen p.subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+  #login-pass {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(71, 85, 105, 0.6);
+    background: #0b1220;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    text-align: center;
+    margin-bottom: 14px;
+    transition: all 0.2s;
+    letter-spacing: 2px;
+  }
+  #login-pass:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+  }
+  #login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #login-btn:hover, #login-btn:active {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+  }
+  #login-error {
+    color: #ef4444;
+    font-size: 12px;
+    margin-top: 12px;
+    display: none;
+    animation: shake 0.3s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
   /* هدر */
   header {
     background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
@@ -338,7 +433,7 @@
 
   @media print {
     body { background: white; color: black; height: auto; display: block; }
-    header, #knowledge-panel, #input-bar, .btns { display: none !important; }
+    header, #knowledge-panel, #input-bar, .btns, #login-screen { display: none !important; }
     #messages { overflow: visible; padding: 0; display: block; }
     .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
     .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
@@ -355,6 +450,18 @@
 </head>
 <body>
 
+<!-- صفحه ورود -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <h2>کاویرا</h2>
+    <p class="subtitle">برای ورود، رمز عبور را وارد کنید</p>
+    <input id="login-pass" type="password" placeholder="رمز عبور..." autocomplete="off">
+    <button id="login-btn" onclick="checkLogin()">ورود</button>
+    <p id="login-error">رمز عبور اشتباه است</p>
+  </div>
+</div>
+
 <header>
   <h1>💬 کاویرا</h1>
   <div class="btns">
@@ -366,6 +473,7 @@
     <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel گفتگو">📊</button>
     <button class="icon-btn" onclick="shareChat()" title="اشتراک‌گذاری">📤</button>
     <button class="icon-btn" onclick="clearChat()" title="پاک‌کردن">🗑️</button>
+    <button class="icon-btn" onclick="logout()" title="خروج از حساب">🚪</button>
   </div>
 </header>
 
@@ -392,6 +500,42 @@
 </div>
 
 <script>
+// === احراز هویت ===
+const PASSWORD = "kavira2026";
+
+function checkLogin() {
+  const input = document.getElementById("login-pass");
+  const error = document.getElementById("login-error");
+  if (input.value === PASSWORD) {
+    localStorage.setItem("kavira_logged_in", "yes");
+    document.getElementById("login-screen").style.display = "none";
+    error.style.display = "none";
+    inputEl.focus();
+  } else {
+    error.style.display = "block";
+    input.value = "";
+    input.focus();
+  }
+}
+
+function logout() {
+  if (!confirm("از حساب خارج می‌شوید؟")) return;
+  localStorage.removeItem("kavira_logged_in");
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("login-pass").value = "";
+}
+
+// اگر قبلاً وارد شده، صفحه ورود را مخفی کن
+if (localStorage.getItem("kavira_logged_in") === "yes") {
+  document.getElementById("login-screen").style.display = "none";
+}
+
+// Enter در صفحه ورود
+document.getElementById("login-pass").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") checkLogin();
+});
+
+// === بقیه کدها ===
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
 const KNOWLEDGE_URL = WORKER_URL + "knowledge";
 const messagesEl = document.getElementById("messages");
@@ -598,80 +742,4 @@ function renderMessages() {
 }
 
 function addMessage(text, role, model = null, save = true) {
-  const welcome = messagesEl.querySelector(".welcome");
-  if (welcome) welcome.remove();
-  const div = document.createElement("div"); div.className = "msg " + role;
-  const textSpan = document.createElement("span"); textSpan.textContent = text; div.appendChild(textSpan);
-  const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
-  if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + model; div.appendChild(meta); }
-  messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
-  if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); }
-  return div;
-}
-
-async function sendMessage() {
-  const text = inputEl.value.trim(); if (!text) return;
-  inputEl.value = ""; sendBtn.disabled = true;
-  const model = selectedModel;
-  addMessage(text, "user");
-  const typingDiv = addMessage("در حال فکر کردن...", "assistant", null, false); typingDiv.classList.add("typing");
-  const contextHistory = history.slice(-13, -1);
-  try {
-    const res = await fetch(WORKER_URL, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: text, knowledge, model, history: contextHistory })
-    });
-    const data = await res.json(); typingDiv.remove();
-    if (!res.ok) addMessage("خطا: " + JSON.stringify(data.error || data), "error");
-    else addMessage(data.answer || "(پاسخی دریافت نشد)", "assistant", model);
-  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه: " + e.message, "error"); }
-  finally { sendBtn.disabled = false; inputEl.focus(); }
-}
-
-function clearChat() {
-  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); renderMessages(); }
-}
-
-function exportPdf() {
-  if (history.length === 0) return alert("گفتگویی برای خروجی وجود ندارد.");
-  window.print();
-}
-
-async function shareChat() {
-  if (history.length === 0) return alert("گفتگویی برای اشتراک‌گذاری وجود ندارد.");
-  const text = history.map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text + (m.timestamp ? "\n[" + formatPersianDate(m.timestamp) + "]" : "")).join("\n\n---\n\n");
-  if (navigator.share) { try { await navigator.share({ title: "گفتگوی کاویرا", text }); } catch (e) {} }
-  else { try { await navigator.clipboard.writeText(text); alert("گفتگو در حافظه کپی شد."); } catch (e) { alert("اشتراک‌گذاری پشتیبانی نمی‌شود."); } }
-}
-
-function toggleMic() {
-  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) return alert("ورود صوتی پشتیبانی نمی‌شود.");
-  if (isRecording) { if (recognition) recognition.stop(); return; }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SR(); recognition.lang = "fa-IR"; recognition.interimResults = true; recognition.continuous = false; recognition.maxAlternatives = 1;
-  const startValue = inputEl.value;
-  recognition.onstart = () => { isRecording = true; micBtn.classList.add("recording"); micBtn.textContent = "⏹"; inputEl.placeholder = "🎤 در حال شنیدن..."; };
-  recognition.onresult = (event) => {
-    let transcript = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
-    inputEl.value = (startValue ? startValue + " " : "") + transcript;
-  };
-  recognition.onerror = (event) => { if (event.error !== "aborted") alert("خطای میکروفون: " + event.error); };
-  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤالت را بنویس..."; inputEl.focus(); };
-  recognition.start();
-}
-
-inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
-modelSelect.value = selectedModel;
-renderKnowledge(); renderMessages(); pullKnowledge();
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("service-worker.js")
-      .then(() => console.log("✅ Service Worker ثبت شد"))
-      .catch((err) => console.error("❌ خطای Service Worker:", err));
-  });
-}
-</script>
-</body>
-</html>
+  const welcome =
