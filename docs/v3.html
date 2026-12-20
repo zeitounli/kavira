@@ -13,12 +13,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     font-family: "Vazirmatn", Tahoma, sans-serif;
-    background: #0b1220;
-    color: #e2e8f0;
-    height: 100dvh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    background: #0b1220; color: #e2e8f0; height: 100dvh;
+    overflow: hidden; display: flex; flex-direction: column;
   }
 
   #login-screen {
@@ -70,54 +66,36 @@
     75% { transform: translateX(5px); }
   }
 
-  /* هدر — با منوی افقی قابل اسکرول */
   header {
     background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    padding: 10px 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    border-bottom: 1px solid rgba(56, 189, 248, 0.15);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-    flex-shrink: 0;
-    z-index: 10;
+    padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); flex-shrink: 0; z-index: 10;
   }
   header h1 {
     font-size: 15px; font-weight: bold; color: #38bdf8;
-    display: flex; align-items: center; gap: 6px; white-space: nowrap;
-    flex-shrink: 0;
+    display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;
   }
   header .btns {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-    flex: 1;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    display: flex; gap: 4px; align-items: center;
+    overflow-x: auto; overflow-y: hidden; flex: 1;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
   }
   header .btns::-webkit-scrollbar { display: none; }
   header .icon-btn {
-    width: 34px; height: 34px;
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(71, 85, 105, 0.4);
-    border: 1px solid rgba(100, 116, 139, 0.3);
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    background: rgba(71, 85, 105, 0.4); border: 1px solid rgba(100, 116, 139, 0.3);
     border-radius: 10px; color: #cbd5e1; cursor: pointer;
-    font-size: 15px; transition: all 0.2s;
-    flex-shrink: 0;
+    font-size: 15px; transition: all 0.2s; flex-shrink: 0;
   }
   header .icon-btn:hover, header .icon-btn:active {
     background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8; transform: scale(1.05);
   }
   #model-select {
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(100, 116, 139, 0.3);
+    background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(100, 116, 139, 0.3);
     color: #94a3b8; padding: 6px 8px; border-radius: 10px;
-    font-family: inherit; font-size: 10px; cursor: pointer;
-    outline: none; flex-shrink: 0; max-width: 90px;
+    font-family: inherit; font-size: 10px; cursor: pointer; outline: none;
+    flex-shrink: 0; max-width: 90px;
   }
 
   #knowledge-panel {
@@ -136,25 +114,13 @@
   }
   .k-item:hover { border-color: rgba(56, 189, 248, 0.4); }
   .k-item .k-text { flex: 1; white-space: pre-wrap; line-height: 1.6; color: #cbd5e1; }
-  .k-item .k-del {
-    background: transparent; border: none; color: #ef4444;
-    cursor: pointer; font-size: 16px; padding: 0 4px; border-radius: 6px; transition: all 0.2s;
-  }
+  .k-item .k-del { background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0 4px; border-radius: 6px; transition: all 0.2s; }
   .k-item .k-del:hover { background: rgba(239, 68, 68, 0.15); }
 
   #k-form { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  #k-input {
-    flex: 1; min-width: 100%; padding: 10px 12px;
-    border-radius: 10px; border: 1px solid rgba(71, 85, 105, 0.5);
-    background: #0f172a; color: #e2e8f0; font-family: inherit;
-    font-size: 13px; resize: none; min-height: 44px; outline: none; transition: border 0.2s;
-  }
+  #k-input { flex: 1; min-width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(71, 85, 105, 0.5); background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 13px; resize: none; min-height: 44px; outline: none; transition: border 0.2s; }
   #k-input:focus { border-color: #38bdf8; }
-  #k-form button {
-    flex: 1; padding: 9px 10px; border: none; border-radius: 10px;
-    font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer;
-    transition: all 0.2s; min-width: 90px;
-  }
+  #k-form button { flex: 1; padding: 9px 10px; border: none; border-radius: 10px; font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer; transition: all 0.2s; min-width: 90px; }
   #k-add { background: #16a34a; color: white; }
   #k-add:hover { background: #15803d; }
   #k-import { background: #7c3aed; color: white; }
@@ -166,31 +132,14 @@
   #k-clear-all { background: #dc2626; color: white; }
   #k-clear-all:hover { background: #b91c1c; }
 
-  .sync-status {
-    font-size: 10px; color: #64748b; margin-bottom: 8px;
-    padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.5);
-  }
+  .sync-status { font-size: 10px; color: #64748b; margin-bottom: 8px; padding: 4px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.5); }
 
-  /* پنل جستجو */
-  #search-panel {
-    background: #131c2e; border-bottom: 1px solid rgba(56, 189, 248, 0.15);
-    padding: 12px 14px; display: none; flex-shrink: 0;
-    animation: slideDown 0.25s ease;
-  }
+  #search-panel { background: #131c2e; border-bottom: 1px solid rgba(56, 189, 248, 0.15); padding: 12px 14px; display: none; flex-shrink: 0; animation: slideDown 0.25s ease; }
   #search-panel.open { display: block; }
-  #search-input {
-    width: 100%; padding: 10px 14px; border-radius: 10px;
-    border: 1px solid rgba(71, 85, 105, 0.5);
-    background: #0f172a; color: #e2e8f0;
-    font-family: inherit; font-size: 13px; outline: none; margin-bottom: 8px;
-  }
+  #search-input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(71, 85, 105, 0.5); background: #0f172a; color: #e2e8f0; font-family: inherit; font-size: 13px; outline: none; margin-bottom: 8px; }
   #search-input:focus { border-color: #38bdf8; }
   #search-results { max-height: 30vh; overflow-y: auto; }
-  .search-result {
-    background: #0f172a; border: 1px solid rgba(71, 85, 105, 0.4);
-    border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
-    font-size: 12px; cursor: pointer; transition: all 0.2s;
-  }
+  .search-result { background: #0f172a; border: 1px solid rgba(71, 85, 105, 0.4); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
   .search-result:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
   .search-result .sr-role { font-weight: bold; margin-bottom: 4px; }
   .search-result .sr-role.user { color: #60a5fa; }
@@ -199,42 +148,22 @@
   .search-result .sr-time { font-size: 9px; color: #64748b; margin-top: 4px; }
   .search-empty { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
 
-  #messages {
-    flex: 1; overflow-y: auto; padding: 16px 14px;
-    display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth;
-  }
+  #messages { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
   #messages::-webkit-scrollbar { width: 4px; }
   #messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
 
-  .msg {
-    max-width: 85%; padding: 10px 14px; border-radius: 16px;
-    line-height: 1.75; font-size: 14px; word-wrap: break-word;
-    white-space: pre-wrap; animation: msgIn 0.25s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; line-height: 1.75; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; animation: msgIn 0.25s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
   @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-  .msg.user {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: white; align-self: flex-start; border-bottom-right-radius: 4px;
-  }
-  .msg.assistant {
-    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-    color: #e2e8f0; align-self: flex-end; border-bottom-left-radius: 4px;
-  }
-  .msg.error {
-    background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
-    color: #fecaca; align-self: center; font-size: 12px; padding: 8px 12px;
-  }
+  .msg.user { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; align-self: flex-start; border-bottom-right-radius: 4px; }
+  .msg.assistant { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: #e2e8f0; align-self: flex-end; border-bottom-left-radius: 4px; }
+  .msg.error { background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%); color: #fecaca; align-self: center; font-size: 12px; padding: 8px 12px; }
   .msg .meta { font-size: 9px; color: #94a3b8; margin-top: 4px; display: block; opacity: 0.7; }
   .msg.user .meta { color: #cbd5e1; }
   .msg .timestamp { font-size: 9px; color: #64748b; margin-top: 4px; display: block; opacity: 0.7; }
   .msg.user .timestamp { color: #cbd5e1; }
   .typing { color: #94a3b8; font-style: italic; }
 
-  .welcome {
-    text-align: center; color: #64748b; padding: 40px 20px;
-    font-size: 13px; line-height: 1.8;
-  }
+  .welcome { text-align: center; color: #64748b; padding: 40px 20px; font-size: 13px; line-height: 1.8; }
   .welcome .big { font-size: 36px; margin-bottom: 8px; }
 
   #input-bar {
@@ -243,34 +172,13 @@
     border-top: 1px solid rgba(56, 189, 248, 0.15);
     align-items: center; flex-shrink: 0; box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.3);
   }
-  #mic {
-    background: rgba(71, 85, 105, 0.6); color: white;
-    border: none; border-radius: 50%;
-    width: 44px; height: 44px; font-size: 18px;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: all 0.2s;
-  }
+  #mic { background: rgba(71, 85, 105, 0.6); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; }
   #mic:hover, #mic:active { background: #64748b; transform: scale(1.05); }
   #mic.recording { background: #dc2626; animation: pulse 1.2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
-    70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-  }
-  #input {
-    flex: 1; padding: 12px 16px; border-radius: 24px;
-    border: 1px solid rgba(71, 85, 105, 0.5); background: #0b1220;
-    color: #e2e8f0; font-family: inherit; font-size: 14px;
-    outline: none; transition: all 0.2s;
-  }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+  #input { flex: 1; padding: 12px 16px; border-radius: 24px; border: 1px solid rgba(71, 85, 105, 0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; transition: all 0.2s; }
   #input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
-  #send {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: white; border: none; border-radius: 50%;
-    width: 44px; height: 44px; font-family: inherit;
-    font-size: 18px; cursor: pointer; font-weight: bold;
-    flex-shrink: 0; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
-  }
+  #send { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-family: inherit; font-size: 18px; cursor: pointer; font-weight: bold; flex-shrink: 0; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
   #send:hover, #send:active { transform: scale(1.05); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
   #send:disabled { background: #475569; cursor: not-allowed; transform: none; box-shadow: none; }
 
@@ -324,7 +232,6 @@
   </div>
 </header>
 
-<!-- پنل جستجو -->
 <div id="search-panel">
   <input id="search-input" type="text" placeholder="جستجو در گفتگو..." oninput="performSearch()" autocomplete="off">
   <div id="search-results"></div>
@@ -353,19 +260,13 @@
 </div>
 
 <script>
-// === احراز هویت ===
 const PASSWORD = "kavira2026";
 
 function togglePassword() {
   const passInput = document.getElementById("login-pass");
   const toggleBtn = document.getElementById("toggle-pass");
-  if (passInput.type === "password") {
-    passInput.type = "text";
-    toggleBtn.textContent = "🙈";
-  } else {
-    passInput.type = "password";
-    toggleBtn.textContent = "👁️";
-  }
+  if (passInput.type === "password") { passInput.type = "text"; toggleBtn.textContent = "🙈"; }
+  else { passInput.type = "password"; toggleBtn.textContent = "👁️"; }
 }
 
 function checkLogin() {
@@ -400,9 +301,9 @@ document.getElementById("login-pass").addEventListener("keydown", (e) => {
   if (e.key === "Enter") checkLogin();
 });
 
-// === بقیه کدها ===
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
 const KNOWLEDGE_URL = WORKER_URL + "knowledge";
+const HISTORY_URL = WORKER_URL + "history";
 const messagesEl = document.getElementById("messages");
 const inputEl = document.getElementById("input");
 const sendBtn = document.getElementById("send");
@@ -593,7 +494,33 @@ function importKnowledge() {
 function toggleKnowledge() { kPanel.classList.toggle("open"); if (kPanel.classList.contains("open")) pullKnowledge(); }
 function syncNow() { pullKnowledge(); }
 
-// === جستجو در تاریخچه ===
+// === همگام‌سازی تاریخچه ===
+async function pullHistory() {
+  try {
+    const res = await fetch(HISTORY_URL);
+    if (!res.ok) return;
+    const data = await res.json();
+    const remote = (data.items || []);
+    if (remote.length > 0 && history.length === 0) {
+      history = remote;
+      saveHistory();
+      renderMessages();
+    }
+  } catch (e) { console.error("pullHistory:", e); }
+}
+
+async function pushHistory() {
+  try {
+    const res = await fetch(HISTORY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: history })
+    });
+    if (!res.ok) console.error("pushHistory failed:", res.status);
+  } catch (e) { console.error("pushHistory:", e); }
+}
+
+// === جستجو ===
 function toggleSearch() {
   searchPanel.classList.toggle("open");
   if (searchPanel.classList.contains("open")) {
@@ -622,10 +549,7 @@ function performSearch() {
                    '<div class="sr-text"></div>' +
                    '<div class="sr-time">' + (m.timestamp ? formatPersianDate(m.timestamp) : "") + '</div>';
     div.querySelector(".sr-text").textContent = m.text.length > 200 ? m.text.substring(0, 200) + "..." : m.text;
-    div.onclick = () => {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      toggleSearch();
-    };
+    div.onclick = () => { messagesEl.scrollTop = messagesEl.scrollHeight; toggleSearch(); };
     searchResults.appendChild(div);
   });
 }
@@ -654,7 +578,7 @@ function addMessage(text, role, model = null, save = true) {
   const ts = document.createElement("span"); ts.className = "timestamp"; ts.textContent = formatPersianDate(new Date()); div.appendChild(ts);
   if (model && role === "assistant") { const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = "🤖 " + model; div.appendChild(meta); }
   messagesEl.appendChild(div); messagesEl.scrollTop = messagesEl.scrollHeight;
-  if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); }
+  if (save) { history.push({ role, text, timestamp: new Date().toISOString(), model }); saveHistory(); pushHistory(); }
   return div;
 }
 
@@ -678,7 +602,10 @@ async function sendMessage() {
 }
 
 function clearChat() {
-  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) { history = []; saveHistory(); renderMessages(); }
+  if (confirm("همه‌ی پیام‌ها پاک شوند؟")) {
+    history = []; saveHistory(); renderMessages();
+    pushHistory(); // پاک‌سازی GitHub هم
+  }
 }
 
 function exportPdf() {
@@ -729,21 +656,16 @@ async function testModels() {
         body: JSON.stringify({ question: "سلام", model: m, knowledge: [] })
       });
       const data = await res.json();
-      if (res.ok && data.answer) {
-        results.push("✅ " + m);
-      } else {
-        results.push("❌ " + m + " — " + (data?.error?.code || data?.error?.message || "خطا"));
-      }
-    } catch (e) {
-      results.push("❌ " + m + " — خطای شبکه");
-    }
+      if (res.ok && data.answer) results.push("✅ " + m);
+      else results.push("❌ " + m + " — " + (data?.error?.code || data?.error?.message || "خطا"));
+    } catch (e) { results.push("❌ " + m + " — خطای شبکه"); }
   }
   alert("نتیجه‌ی تست مدل‌ها:\n\n" + results.join("\n"));
 }
 
 inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 modelSelect.value = selectedModel;
-renderKnowledge(); renderMessages(); pullKnowledge();
+renderKnowledge(); renderMessages(); pullKnowledge(); pullHistory();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
