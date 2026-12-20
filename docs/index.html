@@ -199,8 +199,12 @@ async function pullKnowledge() {
     const res = await fetch(KNOWLEDGE_URL);
     if (!res.ok) return setSyncStatus("خطا در خواندن: " + res.status, "#ef4444");
     const data = await res.json();
-    knowledge = (data.items || []).map(x => x.text || x).filter(Boolean);
-    saveKnowledge(); renderKnowledge(); setSyncStatus("همگام شد ✓ (" + knowledge.length + " مورد)", "#16a34a");
+    const remote = (data.items || []).map(x => x.text || x).filter(Boolean);
+    // ادغام بدون تکرار
+    const merged = [...new Set([...knowledge, ...remote])];
+    knowledge = merged;
+    saveKnowledge(); renderKnowledge();
+    setSyncStatus("همگام شد ✓ (" + knowledge.length + " مورد)", "#16a34a");
   } catch (e) { setSyncStatus("خطای شبکه: " + e.message, "#ef4444"); }
 }
 
@@ -220,29 +224,82 @@ function addKnowledge() {
 }
 
 function importKnowledge() {
-  const input = document.createElement("input"); input.type = "file"; input.accept = ".json,.txt,.csv,application/json,text/plain,text/csv";
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,.txt,.csv,application/json,text/plain,text/csv";
   input.onchange = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const content = ev.target.result; let imported = [];
-      try {
-        const parsed = JSON.parse(content);
-        imported = Array.isArray(parsed) ? parsed.map(item => {
-          if (typeof item === "string") return item;
-          if (item && typeof item === "object") {
-            if (item.text) return item.text;
-            const parts = [];
-            if (item.title) parts.push("عنوان: " + item.title);
-            if (item.category) parts.push("دسته: " + item.category);
-            if (item.details) parts.push("جزئیات: " + item.details);
-            if (item.createdAt || item.created_at) parts.push("تاریخ: " + (item.createdAt || item.created_at));
-            return parts.length ? parts.join(" | ") : JSON.stringify(item);
+      const content = ev.target.result;
+      let imported = [];
+      const fileName = (file.name || "").toLowerCase();
+
+      if (fileName.endsWith(".json")) {
+        try {
+          const parsed = JSON.parse(content);
+          if (Array.isArray(parsed)) {
+            imported = parsed.map(item => {
+              if (typeof item === "string") return item;
+              if (item && typeof item === "object") {
+                if (item.text) return item.text;
+                const parts = [];
+                if (item.title) parts.push("عنوان: " + item.title);
+                if (item.category) parts.push("دسته: " + item.category);
+                if (item.details) parts.push("جزئیات: " + item.details);
+                if (item.createdAt || item.created_at) parts.push("تاریخ: " + (item.createdAt || item.created_at));
+                return parts.length ? parts.join(" | ") : JSON.stringify(item);
+              }
+              return String(item);
+            });
+          } else {
+            imported = [String(parsed)];
           }
-          return String(item);
-        }) : [String(parsed)];
-      } catch (err) { imported = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean); }
-      if (imported.length === 0) return alert("فایل خالی بود یا محتوای معتبری نداشت.");
+        } catch (err) {
+          imported = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        }
+      } else if (fileName.endsWith(".csv")) {
+        const lines = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          alert("فایل CSV خالی است.");
+          return;
+        }
+        const sep = lines[0].includes(";") ? ";" : ",";
+        const header = lines[0].split(sep).map(h => h.trim());
+
+        let textColIndex = -1;
+        const textKeywords = ["متن دانش", "متن", "دانش", "text", "content", "details", "جزئیات"];
+        for (let i = 0; i < header.length; i++) {
+          const h = header[i].toLowerCase();
+          if (textKeywords.some(k => h.includes(k))) {
+            textColIndex = i;
+            break;
+          }
+        }
+
+        const startRow = textColIndex >= 0 ? 1 : 0;
+        for (let r = startRow; r < lines.length; r++) {
+          const cells = lines[r].split(sep).map(c => c.trim());
+          let text = "";
+          if (textColIndex >= 0 && cells[textColIndex]) {
+            text = cells[textColIndex];
+          } else if (cells.length >= 2) {
+            text = /^\d+$/.test(cells[0]) ? cells[1] : cells.join(" | ");
+          } else {
+            text = lines[r];
+          }
+          text = text.replace(/^"|"$/g, "").trim();
+          if (text) imported.push(text);
+        }
+      } else {
+        imported = content.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      }
+
+      if (imported.length === 0) {
+        alert("فایل خالی بود یا محتوای معتبری نداشت.");
+        return;
+      }
+
       imported.forEach(item => knowledge.push(item));
       saveKnowledge(); renderKnowledge(); pushKnowledge();
       alert(imported.length + " مورد دانش اضافه شد. (مجموع: " + knowledge.length + " مورد)");
