@@ -7,10 +7,10 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Tahoma, "Vazirmatn", sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
-  header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; gap: 8px; }
-  header h1 { font-size: 16px; color: #38bdf8; }
-  header .btns { display: flex; gap: 6px; }
-  header button { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-family: inherit; cursor: pointer; font-size: 12px; }
+  header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; gap: 8px; flex-wrap: wrap; }
+  header h1 { font-size: 15px; color: #38bdf8; }
+  header .btns { display: flex; gap: 5px; flex-wrap: wrap; }
+  header button { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 6px 9px; border-radius: 8px; font-family: inherit; cursor: pointer; font-size: 11px; }
   header button:hover { background: #334155; }
   #knowledge-panel { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 16px; display: none; max-height: 40vh; overflow-y: auto; }
   #knowledge-panel.open { display: block; }
@@ -32,6 +32,20 @@
   #send { background: #2563eb; color: white; border: none; border-radius: 10px; padding: 0 20px; font-family: inherit; font-size: 14px; cursor: pointer; font-weight: bold; }
   #send:disabled { background: #475569; cursor: not-allowed; }
   .typing { color: #94a3b8; font-style: italic; }
+
+  /* استایل چاپ PDF */
+  @media print {
+    body { background: white; color: black; height: auto; display: block; }
+    header, #knowledge-panel, #input-bar, .btns { display: none !important; }
+    #messages { overflow: visible; padding: 0; display: block; }
+    .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; }
+    .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .msg.assistant { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .msg.error { background: #fee2e2; color: #7f1d1d; }
+    .msg::before { font-weight: bold; display: block; margin-bottom: 4px; }
+    .msg.user::before { content: "👤 شما:"; }
+    .msg.assistant::before { content: "🤖 کاویرا:"; }
+  }
 </style>
 </head>
 <body>
@@ -39,7 +53,9 @@
   <h1>💬 کاویرا — اتاق گفتگو</h1>
   <div class="btns">
     <button onclick="toggleKnowledge()">📚 دانش من</button>
-    <button onclick="clearChat()">پاک‌کردن</button>
+    <button onclick="exportPdf()">🖨️ خروجی PDF</button>
+    <button onclick="shareChat()">📤 اشتراک‌گذاری</button>
+    <button onclick="clearChat()">🗑️ پاک‌کردن</button>
   </div>
 </header>
 
@@ -71,13 +87,8 @@ const kInput = document.getElementById("k-input");
 let knowledge = JSON.parse(localStorage.getItem("kavira_knowledge") || "[]");
 let history = JSON.parse(localStorage.getItem("kavira_history") || "[]");
 
-function saveKnowledge() {
-  localStorage.setItem("kavira_knowledge", JSON.stringify(knowledge));
-}
-
-function saveHistory() {
-  localStorage.setItem("kavira_history", JSON.stringify(history));
-}
+function saveKnowledge() { localStorage.setItem("kavira_knowledge", JSON.stringify(knowledge)); }
+function saveHistory() { localStorage.setItem("kavira_history", JSON.stringify(history)); }
 
 function renderKnowledge() {
   kList.innerHTML = "";
@@ -94,11 +105,7 @@ function renderKnowledge() {
     const del = document.createElement("button");
     del.className = "k-del";
     del.textContent = "✕";
-    del.onclick = () => {
-      knowledge.splice(idx, 1);
-      saveKnowledge();
-      renderKnowledge();
-    };
+    del.onclick = () => { knowledge.splice(idx, 1); saveKnowledge(); renderKnowledge(); };
     div.appendChild(span);
     div.appendChild(del);
     kList.appendChild(div);
@@ -114,9 +121,7 @@ function addKnowledge() {
   renderKnowledge();
 }
 
-function toggleKnowledge() {
-  kPanel.classList.toggle("open");
-}
+function toggleKnowledge() { kPanel.classList.toggle("open"); }
 
 function renderMessages() {
   messagesEl.innerHTML = "";
@@ -135,10 +140,7 @@ function addMessage(text, role, save = true) {
   div.textContent = text;
   messagesEl.appendChild(div);
   messagesEl.scrollTop = messagesEl.scrollHeight;
-  if (save) {
-    history.push({ role, text });
-    saveHistory();
-  }
+  if (save) { history.push({ role, text }); saveHistory(); }
   return div;
 }
 
@@ -179,6 +181,39 @@ function clearChat() {
     history = [];
     saveHistory();
     messagesEl.innerHTML = "";
+  }
+}
+
+function exportPdf() {
+  if (history.length === 0) {
+    alert("گفتگویی برای خروجی وجود ندارد.");
+    return;
+  }
+  window.print();
+}
+
+async function shareChat() {
+  if (history.length === 0) {
+    alert("گفتگویی برای اشتراک‌گذاری وجود ندارد.");
+    return;
+  }
+  const text = history
+    .map(m => (m.role === "user" ? "👤 شما:\n" : "🤖 کاویرا:\n") + m.text)
+    .join("\n\n---\n\n");
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "گفتگوی کاویرا", text: text });
+    } catch (e) {
+      // کاربر لغو کرد
+    }
+  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("گفتگو در حافظه کپی شد. می‌توانید در هر برنامه‌ای پیست کنید.");
+    } catch (e) {
+      alert("اشتراک‌گذاری در این مرورگر پشتیبانی نمی‌شود.");
+    }
   }
 }
 
