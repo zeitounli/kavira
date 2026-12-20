@@ -7,55 +7,81 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 /**
- * سرویس اتصال به مدل‌های زبانی از طریق API سازگار با OpenAI (NVIDIA).
- * از Nemotron 3 Ultra و Qwen پشتیبانی می‌کند.
+ * سرویس اتصال به مدل‌های زبانی از طریق API سازگار با OpenAI.
+ * پیش‌فرض: Groq با مدل openai/gpt-oss-120b (سازگار با کلید GROQ_API_KEY).
  */
 public class AiService {
 
-    public enum Model {
+    public enum Provider {
+        GROQ("openai/gpt-oss-120b",
+             "https://api.groq.com/openai/v1/chat/completions",
+             "GROQ_API_KEY"),
         NEMOTRON("nvidia/nemotron-3-ultra-550b-a55b",
-                 "https://integrate.api.nvidia.com/v1/chat/completions"),
-        QWEN("qwen/qwen3.5-235b-a22b",
-             "https://integrate.api.nvidia.com/v1/chat/completions");
+                 "https://integrate.api.nvidia.com/v1/chat/completions",
+                 "NVIDIA_API_KEY");
 
-        public final String id;
+        public final String defaultModel;
         public final String url;
+        public final String envKey;
 
-        Model(String id, String url) {
-            this.id = id;
+        Provider(String defaultModel, String url, String envKey) {
+            this.defaultModel = defaultModel;
             this.url = url;
+            this.envKey = envKey;
         }
     }
 
     private final HttpClient client;
     private final String apiKey;
-    private final Model model;
+    private final Provider provider;
+    private final String model;
 
     public AiService(String apiKey) {
-        this(apiKey, Model.QWEN);
+        this(apiKey, Provider.GROQ);
     }
 
-    public AiService(String apiKey, Model model) {
+    public AiService(String apiKey, Provider provider) {
+        this(apiKey, provider, provider.defaultModel);
+    }
+
+    public AiService(String apiKey, Provider provider, String model) {
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalArgumentException("NVIDIA_API_KEY تنظیم نشده است");
+            throw new IllegalArgumentException(provider.envKey + " تنظیم نشده است");
         }
         this.apiKey = apiKey;
+        this.provider = provider;
         this.model = model;
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(30))
                 .build();
     }
 
+    /**
+     * ساخت خودکار از متغیر محیطی: اول GROQ_API_KEY را چک می‌کند، بعد NVIDIA_API_KEY.
+     */
+    public static AiService fromEnv() {
+        String groq = System.getenv("GROQ_API_KEY");
+        if (groq != null && !groq.isBlank()) {
+            return new AiService(groq, Provider.GROQ);
+        }
+        String nvidia = System.getenv("NVIDIA_API_KEY");
+        if (nvidia != null && !nvidia.isBlank()) {
+            return new AiService(nvidia, Provider.NEMOTRON);
+        }
+        throw new IllegalStateException(
+                "هیچ کلید API تنظیم نشده است. GROQ_API_KEY یا NVIDIA_API_KEY را تنظیم کنید.");
+    }
+
     public String ask(String question) throws Exception {
         return ask(question,
-                "You are a helpful assistant for Kavira, a Persian enterprise intelligence platform. " +
-                "Respond in Persian.");
+                "You are Kavira, a Persian enterprise intelligence assistant. " +
+                "Always respond in Persian. Be accurate and do not fabricate facts.");
     }
 
     public String ask(String question, String systemPrompt) throws Exception {
         String jsonBody = buildBody(question, systemPrompt);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(model.url))
+                .uri(URI.create(provider.url))
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofSeconds(120))
@@ -69,6 +95,14 @@ public class AiService {
         return extractContent(response.body());
     }
 
+    public String providerName() {
+        return provider.name();
+    }
+
+    public String modelName() {
+        return model;
+    }
+
     private String buildBody(String question, String systemPrompt) {
         return """
             {
@@ -77,10 +111,10 @@ public class AiService {
                 {"role": "system", "content": "%s"},
                 {"role": "user", "content": "%s"}
               ],
-              "max_tokens": 2048,
-              "temperature": 0.7
+              "temperature": 0.3,
+              "max_tokens": 2048
             }
-            """.formatted(model.id, escapeJson(systemPrompt), escapeJson(question));
+            """.formatted(model, escapeJson(systemPrompt), escapeJson(question));
     }
 
     private String escapeJson(String text) {
@@ -125,4 +159,4 @@ public class AiService {
         }
         return out.toString();
     }
-            }
+}
