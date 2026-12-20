@@ -156,7 +156,6 @@ async function pullKnowledge() {
     }
     const data = await res.json();
     const remoteItems = (data.items || []).map(x => x.text || x).filter(Boolean);
-    // جایگزینی کامل (نه ادغام) تا موارد خراب محلی پاک شوند
     knowledge = remoteItems;
     saveKnowledge();
     renderKnowledge();
@@ -307,11 +306,19 @@ async function sendMessage() {
   const typingDiv = addMessage("در حال فکر کردن...", "assistant", false);
   typingDiv.classList.add("typing");
 
+  // ۶ پیام آخر (بدون پیام فعلی کاربر که همین الان اضافه شد)
+  const contextHistory = history.slice(-7, -1);
+
   try {
     const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: text, knowledge: knowledge, model: model })
+      body: JSON.stringify({
+        question: text,
+        knowledge: knowledge,
+        model: model,
+        history: contextHistory
+      })
     });
     const data = await res.json();
     typingDiv.remove();
@@ -421,7 +428,6 @@ modelSelect.value = selectedModel;
 renderKnowledge();
 renderMessages();
 
-// بارگذاری اولیه از GitHub
 pullKnowledge();
 </script>
 </body>
