@@ -150,7 +150,7 @@ async function githubFetch(env, path, options = {}) {
 
 async function handleKnowledgeGet(env, cors) {
   try {
-    const res = await githubFetch(env, "docs/knowledge.json", { method: "GET" });
+    const res = await githubFetch(env, "docs/k2.json", { method: "GET" });
     if (res.status === 404) {
       return new Response(JSON.stringify({ version: 1, items: [] }), {
         status: 200,
@@ -186,7 +186,7 @@ async function handleKnowledgePost(request, env, cors) {
     // خواندن sha فعلی فایل (برای به‌روزرسانی)
     let sha = null;
     try {
-      const existing = await githubFetch(env, "docs/knowledge.json", { method: "GET" });
+      const existing = await githubFetch(env, "docs/k2.json", { method: "GET" });
       if (existing.ok) {
         const existingData = await existing.json();
         sha = existingData.sha;
@@ -204,13 +204,13 @@ async function handleKnowledgePost(request, env, cors) {
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
 
     const putBody = {
-      message: "docs: update knowledge.json from Kavira Chat",
+      message: "docs: update k2.json from Kavira Chat",
       content: encoded,
       branch: env.GITHUB_BRANCH || "main"
     };
     if (sha) putBody.sha = sha;
 
-    const putRes = await githubFetch(env, "docs/knowledge.json", {
+    const putRes = await githubFetch(env, "docs/k2.json", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(putBody)
