@@ -127,6 +127,12 @@ function setSyncStatus(text, color = "#64748b") {
 
 function changeModel() { selectedModel = modelSelect.value; }
 
+// --- تبدیل ارقام به فارسی ---
+function toPersianDigits(str) {
+  const persian = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+  return String(str).replace(/\d/g, d => persian[+d]);
+}
+
 // --- تبدیل تاریخ میلادی به شمسی ---
 function toShamsi(date) {
   const d = date instanceof Date ? date : new Date(date);
@@ -157,7 +163,8 @@ function formatPersianDate(date) {
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
   const pad = (n) => String(n).padStart(2, "0");
-  return `${jy}/${pad(jm)}/${pad(jd)} — ${hh}:${mm}`;
+  const dateStr = `${jy}/${pad(jm)}/${pad(jd)} — ${hh}:${mm}`;
+  return toPersianDigits(dateStr);
 }
 
 function renderKnowledge() {
