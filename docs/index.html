@@ -306,8 +306,8 @@ async function sendMessage() {
   const typingDiv = addMessage("در حال فکر کردن...", "assistant", false);
   typingDiv.classList.add("typing");
 
-  // ۶ پیام آخر (بدون پیام فعلی کاربر که همین الان اضافه شد)
-  const contextHistory = history.slice(-7, -1);
+  // ۱۲ پیام آخر (بدون پیام فعلی کاربر که همین الان اضافه شد)
+  const contextHistory = history.slice(-13, -1);
 
   try {
     const res = await fetch(WORKER_URL, {
