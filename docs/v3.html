@@ -79,22 +79,13 @@
   #send { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-family: inherit; font-size: 18px; cursor: pointer; font-weight: bold; flex-shrink: 0; }
   #send:disabled { background: #475569; }
 
-  /* حالت روشن */
-  body.light { background: #f1f5f9; color: #0f172a; }
-  body.light header { background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 100%); }
-  body.light header h1 { color: #0284c7; }
-  body.light .icon-btn { background: rgba(100,116,139,0.15); border-color: rgba(100,116,139,0.3); color: #475569; }
-  body.light .msg.assistant { background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); color: #0f172a; }
-  body.light #input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
-  body.light #input-bar, body.light #knowledge-panel, body.light #search-panel, body.light #templates-panel { background: #ffffff; }
-  body.light .k-item, body.light .search-result, body.light .template-btn { background: #f8fafc; border-color: #e2e8f0; color: #0f172a; }
-  body.light .k-item .k-text, body.light .search-result .sr-text { color: #0f172a; }
-  body.light #k-input, body.light #search-input, body.light #model-select { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
-  body.light .welcome { color: #64748b; }
+  /* نشانگر آفلاین */
+  .offline-badge { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: #dc2626; color: white; padding: 4px 12px; border-radius: 20px; font-size: 11px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .offline-badge.show { display: block; }
 
   @media print {
     body { background: white; color: black; height: auto; display: block; }
-    header, #knowledge-panel, #search-panel, #templates-panel, #input-bar, .btns, #login-screen { display: none !important; }
+    header, #knowledge-panel, #search-panel, #templates-panel, #input-bar, .btns, #login-screen, .offline-badge { display: none !important; }
     #messages { overflow: visible; padding: 0; display: block; }
     .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
     .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
@@ -110,6 +101,8 @@
 </style>
 </head>
 <body>
+
+<div id="offline-badge" class="offline-badge">📴 حالت آفلاین — فقط پیام‌های ذخیره‌شده قابل مشاهده‌اند</div>
 
 <div id="login-screen">
   <div class="login-card">
@@ -132,15 +125,14 @@
       <option value="openai/gpt-oss-120b">GPT-OSS</option>
     </select>
     <button class="icon-btn" onclick="toggleTemplates()" title="قالب‌ها">📋</button>
-    <button class="icon-btn" onclick="toggleSearch()" title="جستجو در گفتگو">🔍</button>
+    <button class="icon-btn" onclick="toggleSearch()" title="جستجو">🔍</button>
     <button class="icon-btn" onclick="toggleKnowledge()" title="دانش من">📚</button>
     <button class="icon-btn" onclick="exportPdf()" title="خروجی PDF">🖨️</button>
-    <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel گفتگو">📊</button>
+    <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel">📊</button>
     <button class="icon-btn" onclick="shareChat()" title="اشتراک‌گذاری">📤</button>
     <button class="icon-btn" onclick="clearChat()" title="پاک‌کردن">🗑️</button>
     <button class="icon-btn" onclick="testModels()" title="تست مدل‌ها">🧪</button>
-    <button class="icon-btn" onclick="toggleTheme()" title="تم روشن/تاریک">🌙</button>
-    <button class="icon-btn" onclick="logout()" title="خروج از حساب">🚪</button>
+    <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
   </div>
 </header>
 
@@ -199,12 +191,30 @@ const searchPanel = document.getElementById("search-panel");
 const searchInput = document.getElementById("search-input");
 const searchResults = document.getElementById("search-results");
 const templatesPanel = document.getElementById("templates-panel");
+const offlineBadge = document.getElementById("offline-badge");
 
 let knowledge = [];
 let history = JSON.parse(localStorage.getItem("kavira_history_v3") || "[]");
 let selectedModel = "openai/gpt-oss-120b";
 let recognition = null;
 let isRecording = false;
+
+// وضعیت آفلاین/آنلاین
+function updateOnlineStatus() {
+  if (navigator.onLine) {
+    offlineBadge.classList.remove("show");
+    // بعد از آنلاین شدن، همگام‌سازی خودکار
+    setTimeout(() => {
+      if (history.length > 0) pushHistory();
+      pullKnowledge();
+    }, 500);
+  } else {
+    offlineBadge.classList.add("show");
+  }
+}
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+updateOnlineStatus();
 
 function togglePassword() {
   const p = document.getElementById("login-pass");
@@ -445,7 +455,7 @@ async function sendMessage() {
     const data = await res.json(); typingDiv.remove();
     if (!res.ok) addMessage("خطا: " + JSON.stringify(data.error || data), "error");
     else addMessage(data.answer || "(پاسخی دریافت نشد)", "assistant", data.model || model);
-  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه: " + e.message, "error"); }
+  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه (شما آفلاین هستید؟): " + e.message, "error"); }
   finally { sendBtn.disabled = false; inputEl.focus(); }
 }
 
@@ -496,14 +506,6 @@ async function testModels() {
   }
   alert("نتیجه:\n\n" + results.join("\n"));
 }
-
-function toggleTheme() {
-  document.body.classList.toggle("light");
-  const isLight = document.body.classList.contains("light");
-  localStorage.setItem("kavira_theme", isLight ? "light" : "dark");
-}
-
-if (localStorage.getItem("kavira_theme") === "light") document.body.classList.add("light");
 
 async function pullHistory() {
   try {
