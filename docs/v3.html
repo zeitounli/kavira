@@ -17,19 +17,25 @@
   .login-icon { font-size: 56px; margin-bottom: 12px; }
   .login-card h2 { color: #38bdf8; font-size: 22px; margin-bottom: 6px; }
   .login-card p.subtitle { color: #94a3b8; font-size: 12px; margin-bottom: 24px; }
+
   .pass-wrapper { position: relative; width: 100%; margin-bottom: 14px; }
   #login-pass { width: 100%; padding: 14px 46px 14px 16px; border-radius: 12px; border: 1px solid rgba(71,85,105,0.6); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 15px; outline: none; text-align: center; letter-spacing: 2px; }
-  #login-pass:focus { border-color: #38bdf8; }
-  #toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 6px; }
-  #login-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
+  #login-pass:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  #toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 6px; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  #toggle-pass:hover, #toggle-pass:active { color: #38bdf8; background: rgba(56,189,248,0.1); }
+
+  #login-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+  #login-btn:hover, #login-btn:active { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.4); }
   #login-error { color: #ef4444; font-size: 12px; margin-top: 12px; display: none; }
+
   header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid rgba(56,189,248,0.15); flex-shrink: 0; }
   header h1 { font-size: 15px; font-weight: bold; color: #38bdf8; white-space: nowrap; flex-shrink: 0; }
-  header .btns { display: flex; gap: 4px; align-items: center; overflow-x: auto; flex: 1; scrollbar-width: none; }
+  header .btns { display: flex; gap: 4px; align-items: center; overflow-x: auto; flex: 1; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   header .btns::-webkit-scrollbar { display: none; }
-  header .icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: rgba(71,85,105,0.4); border: 1px solid rgba(100,116,139,0.3); border-radius: 10px; color: #cbd5e1; cursor: pointer; font-size: 15px; flex-shrink: 0; }
-  header .icon-btn:hover { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #38bdf8; }
+  header .icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: rgba(71,85,105,0.4); border: 1px solid rgba(100,116,139,0.3); border-radius: 10px; color: #cbd5e1; cursor: pointer; font-size: 15px; flex-shrink: 0; transition: all 0.2s; }
+  header .icon-btn:hover, header .icon-btn:active { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #38bdf8; transform: scale(1.05); }
   #model-select { background: rgba(15,23,42,0.6); border: 1px solid rgba(100,116,139,0.3); color: #94a3b8; padding: 6px 8px; border-radius: 10px; font-family: inherit; font-size: 10px; cursor: pointer; outline: none; flex-shrink: 0; max-width: 90px; }
+
   #knowledge-panel, #search-panel, #templates-panel { background: #131c2e; border-bottom: 1px solid rgba(56,189,248,0.15); padding: 12px 14px; display: none; flex-shrink: 0; }
   #knowledge-panel.open, #search-panel.open, #templates-panel.open { display: block; }
   #knowledge-panel h3, #templates-panel h3 { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
@@ -54,6 +60,7 @@
   .search-result .sr-text { color: #cbd5e1; line-height: 1.6; }
   .search-empty { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
   .template-btn { background: #0f172a; border: 1px solid rgba(71,85,105,0.4); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font-family: inherit; font-size: 13px; color: #cbd5e1; cursor: pointer; width: 100%; text-align: right; }
+
   #messages { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; }
   .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; line-height: 1.75; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
   .msg.user { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; align-self: flex-start; border-bottom-right-radius: 4px; }
@@ -63,12 +70,43 @@
   .msg .timestamp { font-size: 9px; color: #64748b; margin-top: 4px; display: block; }
   .welcome { text-align: center; color: #64748b; padding: 40px 20px; font-size: 13px; line-height: 1.8; }
   .welcome .big { font-size: 36px; margin-bottom: 8px; }
+
   #input-bar { display: flex; gap: 8px; padding: 10px 12px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-top: 1px solid rgba(56,189,248,0.15); align-items: center; flex-shrink: 0; }
   #mic { background: rgba(71,85,105,0.6); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #mic.recording { background: #dc2626; }
   #input { flex: 1; padding: 12px 16px; border-radius: 24px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; }
+  #input:focus { border-color: #38bdf8; }
   #send { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-family: inherit; font-size: 18px; cursor: pointer; font-weight: bold; flex-shrink: 0; }
   #send:disabled { background: #475569; }
+
+  /* حالت روشن */
+  body.light { background: #f1f5f9; color: #0f172a; }
+  body.light header { background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 100%); }
+  body.light header h1 { color: #0284c7; }
+  body.light .icon-btn { background: rgba(100,116,139,0.15); border-color: rgba(100,116,139,0.3); color: #475569; }
+  body.light .msg.assistant { background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); color: #0f172a; }
+  body.light #input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+  body.light #input-bar, body.light #knowledge-panel, body.light #search-panel, body.light #templates-panel { background: #ffffff; }
+  body.light .k-item, body.light .search-result, body.light .template-btn { background: #f8fafc; border-color: #e2e8f0; color: #0f172a; }
+  body.light .k-item .k-text, body.light .search-result .sr-text { color: #0f172a; }
+  body.light #k-input, body.light #search-input, body.light #model-select { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+  body.light .welcome { color: #64748b; }
+
+  @media print {
+    body { background: white; color: black; height: auto; display: block; }
+    header, #knowledge-panel, #search-panel, #templates-panel, #input-bar, .btns, #login-screen { display: none !important; }
+    #messages { overflow: visible; padding: 0; display: block; }
+    .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
+    .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .msg.assistant { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .msg.error { background: #fee2e2; color: #7f1d1d; }
+    .msg::before { font-weight: bold; display: block; margin-bottom: 4px; }
+    .msg.user::before { content: "👤 شما:"; }
+    .msg.assistant::before { content: "🤖 کاویرا:"; }
+    .msg .meta { display: none; }
+    .msg .timestamp { display: block; font-size: 9px; color: #64748b; }
+    .welcome { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -80,7 +118,7 @@
     <p class="subtitle">برای ورود، رمز عبور را وارد کنید</p>
     <div class="pass-wrapper">
       <input id="login-pass" type="password" placeholder="رمز عبور..." autocomplete="off">
-      <button id="toggle-pass" onclick="togglePassword()">👁️</button>
+      <button id="toggle-pass" onclick="togglePassword()" title="نمایش/مخفی کردن رمز">👁️</button>
     </div>
     <button id="login-btn" onclick="checkLogin()">ورود</button>
     <p id="login-error">رمز عبور اشتباه است</p>
@@ -90,24 +128,24 @@
 <header>
   <h1>💬 کاویرا</h1>
   <div class="btns">
-    <select id="model-select" onchange="changeModel()">
+    <select id="model-select" onchange="changeModel()" title="مدل فعال">
       <option value="openai/gpt-oss-120b">GPT-OSS</option>
     </select>
     <button class="icon-btn" onclick="toggleTemplates()" title="قالب‌ها">📋</button>
-    <button class="icon-btn" onclick="toggleSearch()" title="جستجو">🔍</button>
+    <button class="icon-btn" onclick="toggleSearch()" title="جستجو در گفتگو">🔍</button>
     <button class="icon-btn" onclick="toggleKnowledge()" title="دانش من">📚</button>
     <button class="icon-btn" onclick="exportPdf()" title="خروجی PDF">🖨️</button>
-    <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel">📊</button>
+    <button class="icon-btn" onclick="exportChatCsv()" title="خروجی Excel گفتگو">📊</button>
     <button class="icon-btn" onclick="shareChat()" title="اشتراک‌گذاری">📤</button>
     <button class="icon-btn" onclick="clearChat()" title="پاک‌کردن">🗑️</button>
     <button class="icon-btn" onclick="testModels()" title="تست مدل‌ها">🧪</button>
-    <button class="icon-btn" onclick="toggleTheme()" title="تم">🌙</button>
-    <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
+    <button class="icon-btn" onclick="toggleTheme()" title="تم روشن/تاریک">🌙</button>
+    <button class="icon-btn" onclick="logout()" title="خروج از حساب">🚪</button>
   </div>
 </header>
 
 <div id="templates-panel">
-  <h3>📋 قالب‌های آماده برای پرونده‌های دانش</h3>
+  <h3>📋 قالب‌های آماده</h3>
   <button class="template-btn" onclick="insertTemplate('agriculture')">🌿 پرونده کشاورزی</button>
   <button class="template-btn" onclick="insertTemplate('finance')">💰 پرونده مالی</button>
   <button class="template-btn" onclick="insertTemplate('hr')">👤 پرونده پرسنلی</button>
@@ -137,9 +175,9 @@
 <div id="messages"></div>
 
 <div id="input-bar">
-  <button id="mic" onclick="toggleMic()">🎤</button>
+  <button id="mic" onclick="toggleMic()" title="ورود صوتی">🎤</button>
   <input id="input" type="text" placeholder="سؤالت را بنویس..." autocomplete="off">
-  <button id="send" onclick="sendMessage()">➤</button>
+  <button id="send" onclick="sendMessage()" title="ارسال">➤</button>
 </div>
 
 <script>
@@ -324,7 +362,14 @@ function importKnowledge() {
 function toggleKnowledge() { kPanel.classList.toggle("open"); if (kPanel.classList.contains("open")) pullKnowledge(); }
 function syncNow() { pullKnowledge(); }
 
-function toggleSearch() { searchPanel.classList.toggle("open"); if (searchPanel.classList.contains("open")) { searchInput.value = ""; searchResults.innerHTML = '<div class="search-empty">عبارت را وارد کنید</div>'; searchInput.focus(); } }
+function toggleSearch() {
+  searchPanel.classList.toggle("open");
+  if (searchPanel.classList.contains("open")) {
+    searchInput.value = "";
+    searchResults.innerHTML = '<div class="search-empty">عبارت را وارد کنید</div>';
+    searchInput.focus();
+  }
+}
 
 function performSearch() {
   const q = searchInput.value.trim().toLowerCase();
