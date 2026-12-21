@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T15:24:37.942Z",
+  "updatedAt": "2026-12-21T15:24:44.865Z",
   "items": [
     {
       "role": "user",
@@ -222,6 +222,18 @@
       "role": "user",
       "text": "سلام",
       "timestamp": "2026-12-21T15:24:37.224Z",
+      "model": null
+    },
+    {
+      "role": "assistant",
+      "text": "سلام! چطور می‌توانم کمکتان کنم؟",
+      "timestamp": "2026-12-21T15:24:38.413Z",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "role": "user",
+      "text": "منیرالدین",
+      "timestamp": "2026-12-21T15:24:43.886Z",
       "model": null
     }
   ]
