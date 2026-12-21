@@ -12,33 +12,35 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #0b1220; color: #e2e8f0; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* صفحه ورود */
   #login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .login-card { background: rgba(30,41,59,0.9); padding: 32px 24px; border-radius: 24px; width: 100%; max-width: 340px; box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(56,189,248,0.15); text-align: center; }
   .login-icon { font-size: 56px; margin-bottom: 12px; }
   .login-card h2 { color: #38bdf8; font-size: 22px; margin-bottom: 6px; }
   .login-card p.subtitle { color: #94a3b8; font-size: 12px; margin-bottom: 24px; }
-
   .pass-wrapper { position: relative; width: 100%; margin-bottom: 14px; }
-  #login-pass { width: 100%; padding: 14px 46px 14px 16px; border-radius: 12px; border: 1px solid rgba(71,85,105,0.6); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 15px; outline: none; text-align: center; letter-spacing: 2px; }
-  #login-pass:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
-  #toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 6px; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; line-height: 1; }
-  #toggle-pass:hover, #toggle-pass:active { color: #38bdf8; background: rgba(56,189,248,0.1); }
+  #login-pass, #login-answer, #login-pass-new, #login-pass-confirm { width: 100%; padding: 14px 46px 14px 16px; border-radius: 12px; border: 1px solid rgba(71,85,105,0.6); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 15px; outline: none; text-align: center; letter-spacing: 2px; margin-bottom: 10px; }
+  #login-pass:focus, #login-answer:focus, #login-pass-new:focus, #login-pass-confirm:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  #toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 6px; border-radius: 8px; }
+  #login-btn, #forgot-btn, #reset-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+  #login-btn { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; }
+  #forgot-btn { background: transparent; color: #38bdf8; border: 1px solid #38bdf8; font-size: 13px; }
+  #reset-btn { background: linear-gradient(135deg, #16a34a, #15803d); color: white; }
+  #login-error, #reset-error { color: #ef4444; font-size: 12px; margin-top: 12px; display: none; }
 
-  #login-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
-  #login-btn:hover, #login-btn:active { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.4); }
-  #login-error { color: #ef4444; font-size: 12px; margin-top: 12px; display: none; }
-
+  /* هدر */
   header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid rgba(56,189,248,0.15); flex-shrink: 0; }
   header h1 { font-size: 15px; font-weight: bold; color: #38bdf8; white-space: nowrap; flex-shrink: 0; }
   header .btns { display: flex; gap: 4px; align-items: center; overflow-x: auto; flex: 1; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   header .btns::-webkit-scrollbar { display: none; }
-  header .icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: rgba(71,85,105,0.4); border: 1px solid rgba(100,116,139,0.3); border-radius: 10px; color: #cbd5e1; cursor: pointer; font-size: 15px; flex-shrink: 0; transition: all 0.2s; }
-  header .icon-btn:hover, header .icon-btn:active { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #38bdf8; transform: scale(1.05); }
+  header .icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: rgba(71,85,105,0.4); border: 1px solid rgba(100,116,139,0.3); border-radius: 10px; color: #cbd5e1; cursor: pointer; font-size: 15px; flex-shrink: 0; }
+  header .icon-btn:hover { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #38bdf8; }
   #model-select { background: rgba(15,23,42,0.6); border: 1px solid rgba(100,116,139,0.3); color: #94a3b8; padding: 6px 8px; border-radius: 10px; font-family: inherit; font-size: 10px; cursor: pointer; outline: none; flex-shrink: 0; max-width: 90px; }
 
-  #knowledge-panel, #search-panel, #templates-panel { background: #131c2e; border-bottom: 1px solid rgba(56,189,248,0.15); padding: 12px 14px; display: none; flex-shrink: 0; }
-  #knowledge-panel.open, #search-panel.open, #templates-panel.open { display: block; }
-  #knowledge-panel h3, #templates-panel h3 { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+  #knowledge-panel, #search-panel, #templates-panel, #change-pass-panel { background: #131c2e; border-bottom: 1px solid rgba(56,189,248,0.15); padding: 12px 14px; display: none; flex-shrink: 0; }
+  #knowledge-panel.open, #search-panel.open, #templates-panel.open, #change-pass-panel.open { display: block; }
+  #knowledge-panel h3, #templates-panel h3, #change-pass-panel h3 { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
   .k-item { background: #0f172a; border: 1px solid rgba(71,85,105,0.4); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
   .k-item .k-text { flex: 1; white-space: pre-wrap; line-height: 1.6; color: #cbd5e1; }
   .k-item .k-del { background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0 4px; }
@@ -75,17 +77,12 @@
   #mic { background: rgba(71,85,105,0.6); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #mic.recording { background: #dc2626; }
   #input { flex: 1; padding: 12px 16px; border-radius: 24px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; }
-  #input:focus { border-color: #38bdf8; }
   #send { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; border-radius: 50%; width: 44px; height: 44px; font-family: inherit; font-size: 18px; cursor: pointer; font-weight: bold; flex-shrink: 0; }
   #send:disabled { background: #475569; }
 
-  /* نشانگر آفلاین */
-  .offline-badge { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: #dc2626; color: white; padding: 4px 12px; border-radius: 20px; font-size: 11px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-  .offline-badge.show { display: block; }
-
   @media print {
     body { background: white; color: black; height: auto; display: block; }
-    header, #knowledge-panel, #search-panel, #templates-panel, #input-bar, .btns, #login-screen, .offline-badge { display: none !important; }
+    header, #knowledge-panel, #search-panel, #templates-panel, #change-pass-panel, #input-bar, .btns, #login-screen { display: none !important; }
     #messages { overflow: visible; padding: 0; display: block; }
     .msg { max-width: 100%; border-radius: 6px; margin-bottom: 10px; page-break-inside: avoid; box-shadow: none; }
     .msg.user { background: #e0e7ff; color: #1e3a8a; border: 1px solid #93c5fd; }
@@ -102,19 +99,36 @@
 </head>
 <body>
 
-<div id="offline-badge" class="offline-badge">📴 حالت آفلاین — فقط پیام‌های ذخیره‌شده قابل مشاهده‌اند</div>
-
 <div id="login-screen">
   <div class="login-card">
     <div class="login-icon">🔐</div>
     <h2>کاویرا</h2>
     <p class="subtitle">برای ورود، رمز عبور را وارد کنید</p>
-    <div class="pass-wrapper">
-      <input id="login-pass" type="password" placeholder="رمز عبور..." autocomplete="off">
-      <button id="toggle-pass" onclick="togglePassword()" title="نمایش/مخفی کردن رمز">👁️</button>
+
+    <div id="login-panel">
+      <div class="pass-wrapper">
+        <input id="login-pass" type="password" placeholder="رمز عبور..." autocomplete="off">
+        <button id="toggle-pass" onclick="togglePassword()">👁️</button>
+      </div>
+      <button id="login-btn" onclick="checkLogin()">ورود</button>
+      <button id="forgot-btn" onclick="showForgot()">فراموشی رمز؟</button>
+      <p id="login-error">رمز عبور اشتباه است</p>
     </div>
-    <button id="login-btn" onclick="checkLogin()">ورود</button>
-    <p id="login-error">رمز عبور اشتباه است</p>
+
+    <div id="forgot-panel" style="display:none;">
+      <p class="subtitle">پاسخ سؤال امنیتی را وارد کنید:<br><b style="color:#38bdf8;">نام شهر تولد شما چیست؟</b></p>
+      <input id="login-answer" type="text" placeholder="پاسخ..." autocomplete="off">
+      <button id="reset-btn" onclick="checkSecurityAnswer()">تأیید</button>
+      <p id="reset-error">پاسخ اشتباه است</p>
+    </div>
+
+    <div id="reset-panel" style="display:none;">
+      <p class="subtitle">رمز عبور جدید را وارد کنید</p>
+      <input id="login-pass-new" type="password" placeholder="رمز جدید..." autocomplete="off">
+      <input id="login-pass-confirm" type="password" placeholder="تکرار رمز جدید..." autocomplete="off">
+      <button id="reset-btn" onclick="setNewPassword()">تعیین رمز جدید</button>
+      <p id="reset-error"></p>
+    </div>
   </div>
 </div>
 
@@ -132,9 +146,17 @@
     <button class="icon-btn" onclick="shareChat()" title="اشتراک‌گذاری">📤</button>
     <button class="icon-btn" onclick="clearChat()" title="پاک‌کردن">🗑️</button>
     <button class="icon-btn" onclick="testModels()" title="تست مدل‌ها">🧪</button>
+    <button class="icon-btn" onclick="toggleChangePass()" title="تغییر رمز">🔑</button>
     <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
   </div>
 </header>
+
+<div id="change-pass-panel">
+  <h3>🔑 تغییر رمز عبور</h3>
+  <input id="change-old-pass" type="password" placeholder="رمز فعلی" style="width:100%;padding:10px;margin-bottom:6px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-family:inherit;">
+  <input id="change-new-pass" type="password" placeholder="رمز جدید" style="width:100%;padding:10px;margin-bottom:6px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-family:inherit;">
+  <button onclick="changePassword()" style="background:#16a34a;color:white;border:none;border-radius:10px;padding:10px 14px;font-family:inherit;font-size:13px;cursor:pointer;">تغییر رمز</button>
+</div>
 
 <div id="templates-panel">
   <h3>📋 قالب‌های آماده</h3>
@@ -173,7 +195,9 @@
 </div>
 
 <script>
-const PASSWORD = "kavira2026";
+const DEFAULT_PASSWORD = "kavira2026";
+const DEFAULT_ANSWER = "تهران";
+
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
 const KNOWLEDGE_URL = WORKER_URL + "knowledge";
 const HISTORY_URL = WORKER_URL + "history";
@@ -191,7 +215,7 @@ const searchPanel = document.getElementById("search-panel");
 const searchInput = document.getElementById("search-input");
 const searchResults = document.getElementById("search-results");
 const templatesPanel = document.getElementById("templates-panel");
-const offlineBadge = document.getElementById("offline-badge");
+const changePassPanel = document.getElementById("change-pass-panel");
 
 let knowledge = [];
 let history = JSON.parse(localStorage.getItem("kavira_history_v3") || "[]");
@@ -199,22 +223,11 @@ let selectedModel = "openai/gpt-oss-120b";
 let recognition = null;
 let isRecording = false;
 
-// وضعیت آفلاین/آنلاین
-function updateOnlineStatus() {
-  if (navigator.onLine) {
-    offlineBadge.classList.remove("show");
-    // بعد از آنلاین شدن، همگام‌سازی خودکار
-    setTimeout(() => {
-      if (history.length > 0) pushHistory();
-      pullKnowledge();
-    }, 500);
-  } else {
-    offlineBadge.classList.add("show");
-  }
-}
-window.addEventListener("online", updateOnlineStatus);
-window.addEventListener("offline", updateOnlineStatus);
-updateOnlineStatus();
+// === مدیریت رمز ===
+function getPassword() { return localStorage.getItem("kavira_password") || DEFAULT_PASSWORD; }
+function setPassword(p) { localStorage.setItem("kavira_password", p); }
+function getAnswer() { return localStorage.getItem("kavira_answer") || DEFAULT_ANSWER; }
+function setAnswer(a) { localStorage.setItem("kavira_answer", a); }
 
 function togglePassword() {
   const p = document.getElementById("login-pass");
@@ -226,7 +239,7 @@ function togglePassword() {
 function checkLogin() {
   const inp = document.getElementById("login-pass");
   const err = document.getElementById("login-error");
-  if (inp.value === PASSWORD) {
+  if (inp.value === getPassword()) {
     localStorage.setItem("kavira_logged_in", "yes");
     document.getElementById("login-screen").style.display = "none";
     err.style.display = "none";
@@ -236,6 +249,59 @@ function checkLogin() {
     inp.value = "";
     inp.focus();
   }
+}
+
+function showForgot() {
+  document.getElementById("login-panel").style.display = "none";
+  document.getElementById("forgot-panel").style.display = "block";
+}
+
+function checkSecurityAnswer() {
+  const ans = document.getElementById("login-answer").value.trim();
+  const err = document.getElementById("reset-error");
+  if (ans === getAnswer()) {
+    document.getElementById("forgot-panel").style.display = "none";
+    document.getElementById("reset-panel").style.display = "block";
+    err.style.display = "none";
+  } else {
+    err.style.display = "block";
+    err.textContent = "پاسخ اشتباه است";
+    document.getElementById("login-answer").value = "";
+  }
+}
+
+function setNewPassword() {
+  const p1 = document.getElementById("login-pass-new").value;
+  const p2 = document.getElementById("login-pass-confirm").value;
+  const err = document.getElementById("reset-error");
+  if (!p1) { err.style.display = "block"; err.textContent = "رمز جدید را وارد کنید"; return; }
+  if (p1 !== p2) { err.style.display = "block"; err.textContent = "رمزها یکسان نیستند"; return; }
+  setPassword(p1);
+  err.style.display = "block";
+  err.style.color = "#16a34a";
+  err.textContent = "رمز با موفقیت تغییر کرد. حالا وارد شوید.";
+  setTimeout(() => {
+    document.getElementById("reset-panel").style.display = "none";
+    document.getElementById("login-panel").style.display = "block";
+    document.getElementById("login-pass").value = "";
+    document.getElementById("login-pass").focus();
+    err.style.display = "none";
+    err.style.color = "#ef4444";
+  }, 2000);
+}
+
+function toggleChangePass() { changePassPanel.classList.toggle("open"); }
+
+function changePassword() {
+  const oldPass = document.getElementById("change-old-pass").value;
+  const newPass = document.getElementById("change-new-pass").value;
+  if (oldPass !== getPassword()) { alert("رمز فعلی اشتباه است"); return; }
+  if (!newPass) { alert("رمز جدید را وارد کنید"); return; }
+  setPassword(newPass);
+  document.getElementById("change-old-pass").value = "";
+  document.getElementById("change-new-pass").value = "";
+  changePassPanel.classList.remove("open");
+  alert("رمز با موفقیت تغییر کرد");
 }
 
 function logout() {
@@ -252,6 +318,7 @@ if (localStorage.getItem("kavira_logged_in") === "yes") {
 }
 
 document.getElementById("login-pass").addEventListener("keydown", e => { if (e.key === "Enter") checkLogin(); });
+document.getElementById("login-answer").addEventListener("keydown", e => { if (e.key === "Enter") checkSecurityAnswer(); });
 
 function saveHistory() { localStorage.setItem("kavira_history_v3", JSON.stringify(history)); }
 function setSyncStatus(t, c = "#64748b") { syncStatusEl.textContent = t; syncStatusEl.style.color = c; }
@@ -455,7 +522,7 @@ async function sendMessage() {
     const data = await res.json(); typingDiv.remove();
     if (!res.ok) addMessage("خطا: " + JSON.stringify(data.error || data), "error");
     else addMessage(data.answer || "(پاسخی دریافت نشد)", "assistant", data.model || model);
-  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه (شما آفلاین هستید؟): " + e.message, "error"); }
+  } catch (e) { typingDiv.remove(); addMessage("خطای شبکه: " + e.message, "error"); }
   finally { sendBtn.disabled = false; inputEl.focus(); }
 }
 
