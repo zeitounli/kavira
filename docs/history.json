@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T16:41:44.317Z",
+  "updatedAt": "2026-12-21T16:41:54.670Z",
   "items": [
     {
       "role": "user",
@@ -318,6 +318,18 @@
       "role": "user",
       "text": "چند هکتار",
       "timestamp": "2026-12-21T16:41:43.375Z",
+      "model": null
+    },
+    {
+      "role": "assistant",
+      "text": "مزرعه‌ی زیتون منیرالدین زیتونلی مساحتی **۱۰٬۰۰۰ هکتار** دارد.",
+      "timestamp": "2026-12-21T16:41:44.883Z",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "role": "user",
+      "text": "چه محصول",
+      "timestamp": "2026-12-21T16:41:53.759Z",
       "model": null
     }
   ]
