@@ -1,12 +1,16 @@
-const CACHE_NAME = "kavira-v3-cache";
+const CACHE_NAME = "kavira-v3-cache-v2";
 const ASSETS = [
   "./v3.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS))
+      .catch((err) => console.error("Cache install failed:", err))
   );
   self.skipWaiting();
 });
@@ -21,23 +25,37 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // فقط درخواست‌های GET به GitHub Pages را کش کن
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (!url.origin.includes("github.io")) return;
+  const req = event.request;
 
+  // فقط GET را کش کن
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+
+  // درخواست‌های Worker (API) را کش نکن — همیشه آنلاین
+  if (url.origin.includes("workers.dev")) return;
+
+  // برای فایل‌های GitHub Pages: Cache First, then Network
+  if (url.origin.includes("github.io")) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const fetchPromise = fetch(req)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || fetchPromise;
+      })
+    );
+    return;
+  }
+
+  // بقیه‌ی درخواست‌ها: Network First
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(req).catch(() => caches.match(req))
   );
 });
