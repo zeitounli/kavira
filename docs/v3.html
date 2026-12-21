@@ -422,4 +422,69 @@ async function shareChat() {
 }
 
 function toggleMic() {
-  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) return alert("ورود صوتی پشتیب
+  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) return alert("ورود صوتی پشتیبانی نمی‌شود.");
+  if (isRecording) { if (recognition) recognition.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR(); recognition.lang = "fa-IR"; recognition.interimResults = true; recognition.continuous = false;
+  const startValue = inputEl.value;
+  recognition.onstart = () => { isRecording = true; micBtn.classList.add("recording"); micBtn.textContent = "⏹"; inputEl.placeholder = "🎤 در حال شنیدن..."; };
+  recognition.onresult = event => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+    inputEl.value = (startValue ? startValue + " " : "") + transcript;
+  };
+  recognition.onerror = event => { if (event.error !== "aborted") alert("خطای میکروفون: " + event.error); };
+  recognition.onend = () => { isRecording = false; micBtn.classList.remove("recording"); micBtn.textContent = "🎤"; inputEl.placeholder = "سؤالت را بنویس..."; inputEl.focus(); };
+  recognition.start();
+}
+
+async function testModels() {
+  const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3-32b", "meta-llama/llama-4-scout-17b-16e-instruct", "gemma2-9b-it"];
+  const results = [];
+  for (const m of models) {
+    try {
+      const res = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "سلام", model: m, knowledge: [] }) });
+      const data = await res.json();
+      if (res.ok && data.answer) results.push("✅ " + m);
+      else results.push("❌ " + m + " — " + (data?.error?.code || "خطا"));
+    } catch (e) { results.push("❌ " + m + " — خطای شبکه"); }
+  }
+  alert("نتیجه:\n\n" + results.join("\n"));
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  const isLight = document.body.classList.contains("light");
+  localStorage.setItem("kavira_theme", isLight ? "light" : "dark");
+}
+
+if (localStorage.getItem("kavira_theme") === "light") document.body.classList.add("light");
+
+async function pullHistory() {
+  try {
+    const res = await fetch(HISTORY_URL);
+    if (!res.ok) return;
+    const data = await res.json();
+    const remote = data.items || [];
+    if (remote.length > 0 && history.length === 0) { history = remote; saveHistory(); renderMessages(); }
+  } catch (e) {}
+}
+
+async function pushHistory() {
+  try {
+    await fetch(HISTORY_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: history }) });
+  } catch (e) {}
+}
+
+inputEl.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+modelSelect.value = selectedModel;
+renderKnowledge(); renderMessages(); pullKnowledge(); pullHistory();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js").catch(e => console.error(e));
+  });
+}
+</script>
+</body>
+</html>
