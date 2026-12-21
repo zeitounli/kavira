@@ -1,61 +1,301 @@
-const CACHE_NAME = "kavira-v3-cache-v2";
-const ASSETS = [
-  "./v3.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
-];
+export default {
+  async fetch(request, env) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
-      .catch((err) => console.error("Cache install failed:", err))
-  );
-  self.skipWaiting();
-});
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: cors });
+    }
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
+    const url = new URL(request.url);
+    const path = url.pathname;
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
+    if (path === "/knowledge") {
+      if (request.method === "GET") return await handleKnowledgeGet(env, cors);
+      if (request.method === "POST") return await handleKnowledgePost(request, env, cors);
+      return new Response("Method not allowed", { status: 405, headers: cors });
+    }
 
-  // فقط GET را کش کن
-  if (req.method !== "GET") return;
+    if (path === "/history") {
+      if (request.method === "GET") return await handleHistoryGet(env, cors);
+      if (request.method === "POST") return await handleHistoryPost(request, env, cors);
+      return new Response("Method not allowed", { status: 405, headers: cors });
+    }
 
-  const url = new URL(req.url);
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405, headers: cors });
+    }
 
-  // درخواست‌های Worker (API) را کش نکن — همیشه آنلاین
-  if (url.origin.includes("workers.dev")) return;
+    try {
+      const body = await request.json();
+      const question = body.question || "";
+      const knowledge = body.knowledge || [];
+      const history = body.history || [];
+      const requestedModel = body.model || "openai/gpt-oss-120b";
 
-  // برای فایل‌های GitHub Pages: Cache First, then Network
-  if (url.origin.includes("github.io")) {
-    event.respondWith(
-      caches.match(req).then((cached) => {
-        const fetchPromise = fetch(req)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || fetchPromise;
-      })
-    );
-    return;
+      if (!question.trim()) {
+        return new Response(JSON.stringify({ error: "سؤال خالی است" }), {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json" }
+        });
+      }
+
+      const apiKey = env.GROQ_API_KEY;
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "GROQ_API_KEY تنظیم نشده" }), {
+          status: 500,
+          headers: { ...cors, "Content-Type": "application/json" }
+        });
+      }
+
+      let knowledgeText = "";
+      if (Array.isArray(knowledge) && knowledge.length > 0) {
+        knowledgeText =
+          "\n\n--- دانش سازمانی موجود (از پرونده‌های Kavira) ---\n" +
+          knowledge.map((k, i) => `[${i + 1}] ${k}`).join("\n") +
+          "\n--- پایان دانش ---";
+      }
+
+      const systemPrompt =
+        "You are Kavira, a Persian enterprise intelligence assistant.\n" +
+        "CRITICAL RULES:\n" +
+        "1. Always respond in Persian.\n" +
+        "2. Use ONLY the knowledge provided below and the conversation history to answer. Do NOT invent or fabricate any facts, names, dates, addresses, phone numbers, certificates, or details that are not explicitly present in the provided knowledge or history.\n" +
+        "3. If the knowledge is empty or does not contain enough information to answer the question, say clearly: «در دانش موجود اطلاعات کافی برای پاسخ به این سؤال وجود ندارد.» and ask the user to add the relevant data.\n" +
+        "4. If the user asks about something not covered by the knowledge, do not guess. State that the information is not in the knowledge base.\n" +
+        "5. Never add extra sections, tables, or details beyond what the knowledge contains. Keep the answer faithful to the source." +
+        knowledgeText;
+
+      const messages = [{ role: "system", content: systemPrompt }];
+      if (Array.isArray(history)) {
+        for (const h of history) {
+          if (!h || !h.text) continue;
+          const role = h.role === "assistant" ? "assistant" : "user";
+          messages.push({ role, content: String(h.text) });
+        }
+      }
+      messages.push({ role: "user", content: question });
+
+      const MODELS_FALLBACK = [
+        requestedModel,
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant",
+        "qwen/qwen3-32b",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "gemma2-9b-it"
+      ];
+      const uniqueModels = [...new Set(MODELS_FALLBACK.filter(Boolean))];
+
+      let successData = null, usedModel = null, allErrors = [];
+
+      for (const tryModel of uniqueModels) {
+        try {
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + apiKey,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: tryModel,
+              messages: messages,
+              temperature: 0.2,
+              max_tokens: 2048
+            })
+          });
+          const data = await res.json();
+          if (res.ok) { successData = data; usedModel = tryModel; break; }
+          allErrors.push({ model: tryModel, status: res.status, code: data?.error?.code || "unknown", message: data?.error?.message || "unknown" });
+        } catch (e) {
+          allErrors.push({ model: tryModel, status: 0, code: "network", message: e.message });
+        }
+      }
+
+      if (!successData) {
+        return new Response(JSON.stringify({ error: "همه‌ی مدل‌ها با خطا مواجه شدند. لطفاً کمی صبر کنید یا بعداً دوباره تلاش کنید.", details: allErrors }), {
+          status: 503,
+          headers: { ...cors, "Content-Type": "application/json" }
+        });
+      }
+
+      const answer = successData.choices?.[0]?.message?.content || "(پاسخی دریافت نشد)";
+
+      return new Response(JSON.stringify({ answer, model: usedModel }), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+
+    } catch (e) {
+      return new Response(JSON.stringify({ error: "خطای سرور: " + e.message }), {
+        status: 500,
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
   }
+};
 
-  // بقیه‌ی درخواست‌ها: Network First
-  event.respondWith(
-    fetch(req).catch(() => caches.match(req))
-  );
-});
+// --- توابع GitHub ---
+async function githubFetch(env, path, options = {}) {
+  const repo = env.GITHUB_REPO || "zeitounli/kavira";
+  const branch = env.GITHUB_BRANCH || "main";
+  const token = env.GITHUB_TOKEN;
+  if (!token) throw new Error("GITHUB_TOKEN تنظیم نشده");
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`;
+  return await fetch(apiUrl, {
+    ...options,
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "User-Agent": "Kavira-Worker",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(options.headers || {})
+    }
+  });
+}
+
+function base64ToUtf8(base64) {
+  const binary = atob(base64.replace(/\n/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+// --- توابع دانش ---
+async function handleKnowledgeGet(env, cors) {
+  try {
+    const res = await githubFetch(env, "docs/k2.json", { method: "GET" });
+    if (res.status === 404) {
+      return new Response(JSON.stringify({ version: 1, items: [] }), {
+        status: 200, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    if (!res.ok) {
+      const err = await res.text();
+      return new Response(JSON.stringify({ error: "GitHub GET failed", details: err }), {
+        status: res.status, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    const data = await res.json();
+    return new Response(base64ToUtf8(data.content), {
+      status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
+}
+
+async function handleKnowledgePost(request, env, cors) {
+  try {
+    const body = await request.json();
+    const items = body.items || [];
+    let sha = null;
+    try {
+      const existing = await githubFetch(env, "docs/k2.json", { method: "GET" });
+      if (existing.ok) { const existingData = await existing.json(); sha = existingData.sha; }
+    } catch (e) {}
+    const payload = { version: 1, updatedAt: new Date().toISOString(), items: items };
+    const encoded = utf8ToBase64(JSON.stringify(payload, null, 2));
+    const putBody = {
+      message: "docs: update k2.json from Kavira Chat",
+      content: encoded,
+      branch: env.GITHUB_BRANCH || "main"
+    };
+    if (sha) putBody.sha = sha;
+    const putRes = await githubFetch(env, "docs/k2.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(putBody)
+    });
+    if (!putRes.ok) {
+      const err = await putRes.text();
+      return new Response(JSON.stringify({ error: "GitHub PUT failed", details: err }), {
+        status: putRes.status, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({ ok: true, count: items.length }), {
+      status: 200, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
+}
+
+// --- توابع تاریخچه ---
+async function handleHistoryGet(env, cors) {
+  try {
+    const res = await githubFetch(env, "docs/history.json", { method: "GET" });
+    if (res.status === 404) {
+      return new Response(JSON.stringify({ version: 1, items: [] }), {
+        status: 200, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    if (!res.ok) {
+      const err = await res.text();
+      return new Response(JSON.stringify({ error: "GitHub GET failed", details: err }), {
+        status: res.status, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    const data = await res.json();
+    return new Response(base64ToUtf8(data.content), {
+      status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
+}
+
+async function handleHistoryPost(request, env, cors) {
+  try {
+    const body = await request.json();
+    const items = body.items || [];
+    let sha = null;
+    try {
+      const existing = await githubFetch(env, "docs/history.json", { method: "GET" });
+      if (existing.ok) { const existingData = await existing.json(); sha = existingData.sha; }
+    } catch (e) {}
+    const payload = { version: 1, updatedAt: new Date().toISOString(), items: items };
+    const encoded = utf8ToBase64(JSON.stringify(payload, null, 2));
+    const putBody = {
+      message: "docs: update history.json from Kavira Chat",
+      content: encoded,
+      branch: env.GITHUB_BRANCH || "main"
+    };
+    if (sha) putBody.sha = sha;
+    const putRes = await githubFetch(env, "docs/history.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(putBody)
+    });
+    if (!putRes.ok) {
+      const err = await putRes.text();
+      return new Response(JSON.stringify({ error: "GitHub PUT failed", details: err }), {
+        status: putRes.status, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+    return new Response(JSON.stringify({ ok: true, count: items.length }), {
+      status: 200, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500, headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
+}
