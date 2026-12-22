@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>کاویرا — تحلیل اسب‌دوانی</title>
+<meta name="theme-color" content="#0f172a">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #0b1220; color: #e2e8f0; min-height: 100dvh; }
+
+  header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.15); position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 15px; color: #38bdf8; }
+  header a { color: #94a3b8; text-decoration: none; font-size: 12px; }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 16px; }
+
+  .search-box { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
+  .search-box h2 { font-size: 14px; color: #94a3b8; margin-bottom: 10px; }
+  .search-box input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 8px; }
+  .search-box input:focus { border-color: #38bdf8; }
+  .search-box button { width: 100%; padding: 12px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+  .search-box button:disabled { background: #475569; cursor: not-allowed; }
+  .hint { font-size: 11px; color: #64748b; margin-top: 8px; }
+
+  .card { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
+  .card h3 { font-size: 14px; color: #38bdf8; margin-bottom: 12px; }
+
+  .horse-header { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+  .horse-header .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .horse-header .info h2 { font-size: 20px; color: #e2e8f0; margin-bottom: 4px; }
+  .horse-header .info p { font-size: 13px; color: #94a3b8; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .stat-box { background: #0b1220; border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(71,85,105,0.4); }
+  .stat-box .value { font-size: 22px; font-weight: bold; color: #38bdf8; margin-bottom: 4px; }
+  .stat-box .label { font-size: 11px; color: #94a3b8; }
+
+  .races-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .races-table th { background: #0b1220; color: #94a3b8; padding: 8px 6px; text-align: right; font-weight: bold; border-bottom: 1px solid rgba(71,85,105,0.4); }
+  .races-table td { padding: 8px 6px; border-bottom: 1px solid rgba(71,85,105,0.2); color: #cbd5e1; }
+  .races-table tr:hover { background: rgba(56,189,248,0.05); }
+  .position-1 { color: #34d399; font-weight: bold; }
+  .position-2 { color: #60a5fa; }
+  .position-3 { color: #fbbf24; }
+
+  .loading { text-align: center; padding: 40px; color: #64748b; }
+  .error { color: #ef4444; padding: 16px; text-align: center; }
+
+  .btn-analyze { width: 100%; padding: 14px; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+  .btn-analyze:disabled { background: #475569; }
+
+  .ai-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; border: 1px solid rgba(124,58,237,0.3); }
+
+  @media (max-width: 600px) {
+    .races-table { font-size: 10px; }
+    .races-table th, .races-table td { padding: 6px 3px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐎 تحلیل اسب‌دوانی کاویرا</h1>
+  <a href="v3.html">← بازگشت به چت</a>
+</header>
+
+<div class="container">
+  <div class="search-box">
+    <h2>🔍 شناسه‌ی اسب را وارد کنید</h2>
+    <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07">
+    <button id="load-btn" onclick="loadHorse()">بارگذاری اطلاعات اسب</button>
+    <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید (بخش آخر URL بعد از /performance/horses/).</p>
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
+
+async function loadHorse() {
+  const horseId = document.getElementById("horse-id").value.trim();
+  if (!horseId) return alert("شناسه‌ی اسب را وارد کنید");
+
+  const btn = document.getElementById("load-btn");
+  const result = document.getElementById("result");
+  btn.disabled = true;
+  result.innerHTML = '<div class="loading">⏳ در حال بارگذاری اطلاعات اسب...</div>';
+
+  try {
+    const res = await fetch(`${WORKER_URL}asb/horse/${encodeURIComponent(horseId)}`);
+    if (!res.ok) {
+      result.innerHTML = `<div class="error">خطا در دریافت اطلاعات (کد ${res.status})</div>`;
+      return;
+    }
+    const data = await res.json();
+
+    // === نمایش اطلاعات اسب ===
+    const winRate = data.stats.starts > 0 ? ((data.stats.first / data.stats.starts) * 100).toFixed(1) : "0.0";
+
+    let html = `
+      <div class="card">
+        <div class="horse-header">
+          <div class="avatar">🐎</div>
+          <div class="info">
+            <h2>${data.name || "نامشخص"}</h2>
+            <p>${data.age || "?"} ساله ${data.gender || "?"} ${data.breed || "?"}</p>
+            <p style="font-size:11px;">سیلمی: ${data.sire || "—"}</p>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="value">${data.stats.starts || 0}</div><div class="label">تعداد استارت</div></div>
+          <div class="stat-box"><div class="value" style="color:#34d399;">${data.stats.first || 0}</div><div class="label">مقام اول</div></div>
+          <div class="stat-box"><div class="value" style="color:#60a5fa;">${data.stats.second || 0}</div><div class="label">مقام دوم</div></div>
+          <div class="stat-box"><div class="value" style="color:#fbbf24;">${data.stats.third || 0}</div><div class="label">مقام سوم</div></div>
+          <div class="stat-box"><div class="value">${winRate}%</div><div class="label">درصد برد</div></div>
+          <div class="stat-box"><div class="value">${data.stats.bestRating || "—"}</div><div class="label">بهترین ریتینگ</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📊 ریتینگ‌ها</h3>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="value">${data.ratings["1200m"] || "—"}</div><div class="label">ریتینگ ۱۲۰۰ متر</div></div>
+          <div class="stat-box"><div class="value">${data.ratings.distance || "—"}</div><div class="label">ریتینگ مسافت</div></div>
+          <div class="stat-box"><div class="value">${data.ratings["1000m"] || "—"}</div><div class="label">ریتینگ ۱۰۰۰ متر</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🏁 تاریخچه‌ی مسابقات (${data.racesCount} مسابقه)</h3>
+        <div style="overflow-x:auto;">
+          <table class="races-table">
+            <thead>
+              <tr>
+                <th>میدان مسابقه</th>
+                <th>کلاس</th>
+                <th>مسافت</th>
+                <th>وزن</th>
+                <th>مقام/فاصله</th>
+                <th>زمان</th>
+                <th>IOR</th>
+              </tr>
+            </thead>
+            <tbody>
+    `;
+
+    data.races.forEach(r => {
+      const pos = (r.position || "").split("/")[0].trim();
+      let posClass = "";
+      if (pos === "1") posClass = "position-1";
+      else if (pos === "2") posClass = "position-2";
+      else if (pos === "3") posClass = "position-3";
+
+      html += `
+        <tr>
+          <td>${r.matchInfo || "—"}</td>
+          <td>${r.className || "—"}</td>
+          <td>${r.distance || "—"}</td>
+          <td>${r.weight || "—"}</td>
+          <td class="${posClass}">${r.position || "—"}</td>
+          <td>${r.time || "—"}</td>
+          <td>${r.ior || "—"}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🤖 تحلیل هوش مصنوعی</h3>
+        <button class="btn-analyze" onclick='analyzeWithAI(${JSON.stringify(data)})'>تحلیل این اسب با AI</button>
+        <div id="ai-result"></div>
+      </div>
+    `;
+
+    result.innerHTML = html;
+
+  } catch (e) {
+    result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function analyzeWithAI(data) {
+  const aiResult = document.getElementById("ai-result");
+  aiResult.innerHTML = '<div class="ai-result">⏳ در حال تحلیل با هوش مصنوعی...</div>';
+
+  const prompt = `اطلاعات زیر را درباره‌ی یک اسب مسابقه‌ای تحلیل کن و پیش‌بینی کن که در مسابقه‌ی بعدی چقدر شانس برد دارد:
+
+نام: ${data.name}
+سن: ${data.age} ساله
+جنسیت: ${data.gender}
+نژاد: ${data.breed}
+سیلمی: ${data.sire}
+
+آمار کلی:
+- تعداد استارت: ${data.stats.starts}
+- مقام اول: ${data.stats.first}
+- مقام دوم: ${data.stats.second}
+- مقام سوم: ${data.stats.third}
+- بهترین ریتینگ: ${data.stats.bestRating}
+
+ریتینگ‌ها:
+- ۱۲۰۰ متر: ${data.ratings["1200m"] || "—"}
+- مسافت: ${data.ratings.distance || "—"}
+- ۱۰۰۰ متر: ${data.ratings["1000m"] || "—"}
+
+آخرین ۵ مسابقه:
+${data.races.slice(0, 5).map((r, i) => `${i + 1}. ${r.matchInfo} — مقام: ${r.position} — زمان: ${r.time} — IOR: ${r.ior}`).join("\n")}
+
+لطفاً تحلیل کن:
+1. نقاط قوت و ضعف این اسب
+2. روند عملکرد در مسابقات اخیر
+3. پیش‌بینی شانس برد در مسابقه‌ی بعدی (به درصد)
+4. توصیه‌ی نهایی (آیا ارزش شرط‌بندی دارد؟)
+
+پاسخ را به فارسی و با جزئیات بنویس.`;
+
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: prompt, knowledge: [], model: "openai/gpt-oss-120b" })
+    });
+    const result = await res.json();
+    if (result.answer) {
+      aiResult.innerHTML = `<div class="ai-result">${result.answer}</div>`;
+    } else {
+      aiResult.innerHTML = `<div class="error">خطا در تحلیل: ${JSON.stringify(result.error || result)}</div>`;
+    }
+  } catch (e) {
+    aiResult.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  }
+}
+
+// بارگذاری خودکار در اولین بار
+window.addEventListener("load", () => { loadHorse(); });
+</script>
+</body>
+</html>
