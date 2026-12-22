@@ -34,6 +34,11 @@ export default {
       return await handleAsbGraphqlTest(env, cors);
     }
 
+    // === مسیر جدید: کشف ساختار GraphQL ===
+    if (path === "/asb/graphql-query") {
+      return await handleAsbGraphqlQuery(env, cors);
+    }
+
     // === مسیر جدید: تحلیل JS Chunks ===
     if (path === "/asb/js-chunks") {
       return await handleAsbJsChunks(env, cors);
@@ -481,6 +486,94 @@ async function handleAsbGraphqlTest(env, cors) {
       results.tests.push({
         name: test.name,
         url: test.url,
+        error: e.message
+      });
+    }
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
+}
+
+// --- کشف ساختار GraphQL با تست‌های هدفمند ---
+async function handleAsbGraphqlQuery(env, cors) {
+  const results = { tests: [] };
+
+  const tests = [
+    { name: "raceCardInfo_minimal", query: "{ raceCardInfo { __typename } }" },
+    { name: "raceCardInfo_id", query: "{ raceCardInfo { id } }" },
+    { name: "raceCardInfo_name", query: "{ raceCardInfo { name } }" },
+    { name: "raceCardInfo_all_fields", query: "{ raceCardInfo { id name round } }" },
+
+    { name: "raceCardWeeks_minimal", query: "{ raceCardWeeks { __typename } }" },
+    { name: "raceCardWeeks_id", query: "{ raceCardWeeks { id } }" },
+    { name: "raceCardWeeks_name", query: "{ raceCardWeeks { name } }" },
+
+    { name: "raceHorses_minimal", query: "{ raceHorses { __typename } }" },
+    { name: "raceHorses_id", query: "{ raceHorses { id } }" },
+    { name: "raceHorses_weight", query: "{ raceHorses { id weight } }" },
+    { name: "raceHorses_horse", query: "{ raceHorses { id horse { id } } }" },
+    { name: "raceHorses_horse_name", query: "{ raceHorses { id horse { id name } } }" },
+    { name: "raceHorses_full", query: "{ raceHorses { id weight doping horse { id name } } }" },
+
+    { name: "horses_page", query: "{ horses { page } }" },
+    { name: "horses_page_data", query: "{ horses { page data { __typename } } }" },
+    { name: "horses_page_items", query: "{ horses { page items { __typename } } }" },
+    { name: "horses_page_nodes", query: "{ horses { page nodes { __typename } } }" },
+    { name: "horses_page_results", query: "{ horses { page results { __typename } } }" },
+    { name: "horses_page_horses", query: "{ horses { page horses { __typename } } }" },
+
+    { name: "raceCardInfo_with_arg", query: "{ raceCardInfo(raceCardId: \"test\") { __typename } }" },
+    { name: "raceCardInfo_with_id", query: "{ raceCardInfo(id: \"test\") { __typename } }" },
+    { name: "raceCardWeeks_with_arg", query: "{ raceCardWeeks(raceCardId: \"test\") { __typename } }" },
+    { name: "raceCardWeeks_weekId", query: "{ raceCardWeeks(weekId: \"test\") { __typename } }" },
+    { name: "raceHorses_with_arg", query: "{ raceHorses(raceId: \"test\") { __typename } }" },
+    { name: "raceHorses_with_raceHorseId", query: "{ raceHorses(raceHorseId: \"test\") { __typename } }" },
+    { name: "raceHorses_with_horseId", query: "{ raceHorses(horseId: \"test\") { __typename } }" },
+
+    { name: "query_me", query: "{ me { __typename } }" },
+    { name: "query_user", query: "{ user { __typename } }" },
+    { name: "query_viewer", query: "{ viewer { __typename } }" },
+    { name: "query_raceCard", query: "{ raceCard { __typename } }" },
+    { name: "query_week", query: "{ week { __typename } }" },
+    { name: "query_weekHorses", query: "{ weekHorses { __typename } }" },
+    { name: "query_horse", query: "{ horse { __typename } }" },
+    { name: "query_race", query: "{ race { __typename } }" }
+  ];
+
+  for (const test of tests) {
+    try {
+      const res = await fetch("https://asbdavani.app/api/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          "Accept": "application/json",
+          "Origin": "https://asbdavani.app",
+          "Referer": "https://asbdavani.app/racecards"
+        },
+        body: JSON.stringify({ query: test.query })
+      });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (e) {}
+
+      results.tests.push({
+        name: test.name,
+        query: test.query,
+        status: res.status,
+        responseSize: text.length,
+        hasData: parsed?.data ? Object.keys(parsed.data).length > 0 : false,
+        hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
+        errorMessages: parsed?.errors?.map(e => e.message) || [],
+        preview: text.substring(0, 500)
+      });
+    } catch (e) {
+      results.tests.push({
+        name: test.name,
+        query: test.query,
         error: e.message
       });
     }
