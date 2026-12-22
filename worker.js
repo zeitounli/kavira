@@ -29,7 +29,6 @@ export default {
       return await handleAsbTest(env, cors);
     }
 
-    // === مسیر جدید: لیست مسابقات (racecards) ===
     if (path === "/asb/racecards") {
       return await handleAsbRacecards(env, cors);
     }
@@ -319,12 +318,9 @@ async function handleHistoryPost(request, env, cors) {
   }
 }
 
-// --- تست API اسب‌دوانی (نسخه‌ی گسترده برای Next.js) ---
+// --- تست API اسب‌دوانی (نسخه‌ی ۳: تحلیل RSC و استخراج endpoint واقعی) ---
 async function handleAsbTest(env, cors) {
-  // اول صفحه‌ی racecards را بگیر و buildId را استخراج کن
-  let buildId = null;
-  let pageStatus = null;
-  let pageHtmlPreview = "";
+  const results = {};
   try {
     const pageRes = await fetch("https://asbdavani.app/racecards", {
       headers: {
@@ -333,64 +329,56 @@ async function handleAsbTest(env, cors) {
         "Accept-Language": "fa-IR,fa;q=0.9"
       }
     });
-    pageStatus = pageRes.status;
-    const pageHtml = await pageRes.text();
-    pageHtmlPreview = pageHtml.substring(0, 1500);
-    // پیدا کردن buildId در HTML
-    const bidMatch = pageHtml.match(/"buildId"\s*:\s*"([^"]+)"/);
-    if (bidMatch) buildId = bidMatch[1];
-    // یا از مسیر _next/static
-    if (!buildId) {
-      const staticMatch = pageHtml.match(/\/_next\/static\/([a-zA-Z0-9_-]+)\//);
-      if (staticMatch) buildId = staticMatch[1];
+    const html = await pageRes.text();
+    results.pageStatus = pageRes.status;
+    results.htmlSize = html.length;
+
+    // 1) پیدا کردن همه‌ی self.__next_f.push ها
+    const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+    const rscChunks = [];
+    let m;
+    while ((m = rscRegex.exec(html)) !== null) {
+      rscChunks.push(m[1]);
     }
+    results.rscChunkCount = rscChunks.length;
+    results.rscTotalSize = rscChunks.join("").length;
+
+    // 2) جستجوی URLهای API در کل HTML و RSC
+    const allText = html + "\n" + rscChunks.join("\n");
+    const urlRegex = /https?:\/\/[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}[^\s"'<>\\]*/g;
+    const foundUrls = [...new Set((allText.match(urlRegex) || []))];
+    results.foundUrls = foundUrls.slice(0, 50);
+
+    // 3) جستجوی مسیرهای نسبی API
+    const pathRegex = /["'](\/(?:api|graphql|v1|v2|races|racecards|horses)[^"']*)["']/g;
+    const foundPaths = [...new Set((allText.match(pathRegex) || []))];
+    results.foundApiPaths = foundPaths.slice(0, 50);
+
+    // 4) جستجوی دامنه‌های مشکوک به API
+    const kwRegex = /(?:api|backend|server|graphql)[a-zA-Z0-9._-]*\.[a-z]{2,}/gi;
+    results.foundApiHosts = [...new Set((allText.match(kwRegex) || []))].slice(0, 30);
+
+    // 5) جستجوی fetch / axios
+    const fetchRegex = /(?:fetch|axios)[^\n]{0,200}/g;
+    results.foundFetchCalls = (allText.match(fetchRegex) || []).slice(0, 20);
+
+    // 6) بررسی وجود کلیدواژه‌های مسابقه در HTML/RSC
+    results.hasRaceKeywords = {
+      race: /race/i.test(allText),
+      horse: /horse/i.test(allText),
+      racecard: /racecard/i.test(allText),
+      اسب: /اسب/.test(allText),
+      مسابقه: /مسابقه/.test(allText)
+    };
+
+    // 7) نمونه‌ی ۲۰۰۰ کاراکتر اول RSC
+    results.rscPreview = rscChunks.join("").substring(0, 2000);
+
   } catch (e) {
-    pageHtmlPreview = "ERROR: " + e.message;
+    results.error = e.message;
   }
 
-  const endpoints = [
-    "https://asbdavani.app/api/racecards",
-    "https://asbdavani.app/api/races",
-    "https://asbdavani.app/api/v1/racecards",
-    "https://asbdavani.app/api/v1/races",
-    "https://asbdavani.app/api/horses",
-    "https://asbdavani.app/api/racecard",
-    "https://asbdavani.app/api/race-cards",
-    "https://asbdavani.app/api/current-races",
-    "https://asbdavani.app/api/today-races",
-    ...(buildId ? [
-      `https://asbdavani.app/_next/data/${buildId}/racecards.json`,
-      `https://asbdavani.app/_next/data/${buildId}/fa/racecards.json`,
-      `https://asbdavani.app/_next/data/${buildId}/index.json`
-    ] : [])
-  ];
-
-  const results = [];
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-          "Accept": "application/json, text/html, */*",
-          "Accept-Language": "fa-IR,fa;q=0.9"
-        }
-      });
-      const text = await res.text();
-      let preview = text.substring(0, 400);
-      let isJson = false;
-      try { JSON.parse(text); isJson = true; } catch (e) {}
-      results.push({
-        url,
-        status: res.status,
-        isJson,
-        size: text.length,
-        preview
-      });
-    } catch (e) {
-      results.push({ url, status: 0, error: e.message });
-    }
-  }
-  return new Response(JSON.stringify({ buildId, pageStatus, pageHtmlPreview, results }, null, 2), {
+  return new Response(JSON.stringify(results, null, 2), {
     status: 200,
     headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
   });
@@ -399,7 +387,6 @@ async function handleAsbTest(env, cors) {
 // --- استخراج لیست مسابقات (racecards) ---
 async function handleAsbRacecards(env, cors) {
   try {
-    // تلاش برای دریافت HTML صفحه‌ی racecards
     const res = await fetch("https://asbdavani.app/racecards", {
       headers: {
         "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -422,7 +409,7 @@ async function handleAsbRacecards(env, cors) {
     const horses = [];
     const seen = new Set();
 
-    // 1) استخراج لینک‌های مستقیم اسب: /performance/horses/{id}
+    // 1) لینک‌های مستقیم اسب
     const horseRegex = /\/performance\/horses\/([a-zA-Z0-9]+)/g;
     let match;
     while ((match = horseRegex.exec(html)) !== null) {
@@ -437,7 +424,7 @@ async function handleAsbRacecards(env, cors) {
       }
     }
 
-    // 2) اگر لینک مستقیم پیدا نشد، تلاش برای استخراج از JSON درون صفحه (__NEXT_DATA__ و مشابه)
+    // 2) JSON درون صفحه
     if (horses.length === 0) {
       const jsonMatches = [
         /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
@@ -458,7 +445,7 @@ async function handleAsbRacecards(env, cors) {
       }
     }
 
-    // 3) اگر باز هم چیزی پیدا نشد، تلاش برای استخراج نام اسب‌ها از HTML به صورت عمومی
+    // 3) data-horse-id
     if (horses.length === 0) {
       const attrRegex = /data-(?:horse-)?id="([a-zA-Z0-9]{10,})"/g;
       let am;
@@ -519,7 +506,7 @@ function extractHorsesFromJson(obj, seen) {
   return result;
 }
 
-// --- استخراج HTML خام بخش بالای صفحه (برای دیباگ) ---
+// --- استخراج HTML خام بخش بالای صفحه ---
 async function handleAsbHorseRaw(horseId, env, cors) {
   try {
     const res = await fetch(`https://asbdavani.app/performance/horses/${horseId}`, {
@@ -543,7 +530,7 @@ async function handleAsbHorseRaw(horseId, env, cors) {
   }
 }
 
-// --- استخراج داده‌های اسب (نسخه‌ی کامل با plainText) ---
+// --- استخراج داده‌های اسب ---
 async function handleAsbHorse(horseId, env, cors) {
   try {
     const pageUrl = `https://asbdavani.app/performance/horses/${horseId}`;
