@@ -348,7 +348,7 @@ async function handleAsbTest(env, cors) {
   });
 }
 
-// --- استخراج HTML خام جدول (برای دیباگ) ---
+// --- استخراج HTML خام (برای دیباگ) ---
 async function handleAsbHorseRaw(horseId, env, cors) {
   try {
     const res = await fetch(`https://asbdavani.app/performance/horses/${horseId}`, {
@@ -358,10 +358,10 @@ async function handleAsbHorseRaw(horseId, env, cors) {
       }
     });
     const html = await res.text();
+    // بخش بالای صفحه (قبل از <table>) را برگردان
     const tableStart = html.indexOf("<table");
-    const tableEnd = html.indexOf("</table>", tableStart) + 8;
-    const tableHtml = tableStart >= 0 ? html.substring(tableStart, tableEnd) : html.substring(0, 50000);
-    return new Response(tableHtml, {
+    const topHtml = tableStart > 0 ? html.substring(0, tableStart) : html.substring(0, 50000);
+    return new Response(topHtml, {
       status: 200,
       headers: { ...cors, "Content-Type": "text/html; charset=utf-8" }
     });
@@ -373,7 +373,7 @@ async function handleAsbHorseRaw(horseId, env, cors) {
   }
 }
 
-// --- استخراج داده‌های اسب با HTMLRewriter ---
+// --- استخراج داده‌های اسب (نسخه‌ی کامل و دقیق) ---
 async function handleAsbHorse(horseId, env, cors) {
   try {
     const pageUrl = `https://asbdavani.app/performance/horses/${horseId}`;
@@ -396,15 +396,8 @@ async function handleAsbHorse(horseId, env, cors) {
       });
     }
 
-    // استفاده از HTMLRewriter برای استخراج دقیق ردیف‌های جدول
-    const races = [];
-    let currentRow = null;
-    let currentCellText = "";
-    let headerText = "";
-
     const html = await res.text();
 
-    // استخراج نام، سن، جنسیت، نژاد، سیلمی، و آمار کلی
     const horseData = {
       id: horseId,
       url: pageUrl,
@@ -419,54 +412,67 @@ async function handleAsbHorse(horseId, env, cors) {
       extractedAt: new Date().toISOString()
     };
 
-    // نام
+    // === نام ===
     const nameMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (nameMatch) horseData.name = nameMatch[1].replace(/<[^>]+>/g, "").trim();
 
-    // سن و جنسیت
-    const ageMatch = html.match(/(\d+)\s*ساله\s*(نریان|مادیان|اخته)/);
-    if (ageMatch) { horseData.age = parseInt(ageMatch[1]); horseData.gender = ageMatch[2]; }
+    // === سن، جنسیت، نژاد (با پشتیبانی از ارقام فارسی و انگلیسی) ===
+    const ageGenderBreedMatch = html.match(/([۰-۹0-9]+)\s*ساله\s*(نریان|مادیان|اخته)\s*([^\s<]+)/);
+    if (ageGenderBreedMatch) {
+      // تبدیل ارقام فارسی به انگلیسی
+      const ageStr = ageGenderBreedMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+      horseData.age = parseInt(ageStr);
+      horseData.gender = ageGenderBreedMatch[2];
+      horseData.breed = ageGenderBreedMatch[3];
+    }
 
-    // نژاد
-    const breedMatch = html.match(/ساله\s*(?:نریان|مادیان|اخته)\s*([^\s<]+)/);
-    if (breedMatch) horseData.breed = breedMatch[1].trim();
-
-    // سیلمی
+    // === سیلمی ===
     const sireMatch = html.match(/سیلمی[\s\S]{0,200}?<[^>]*>([^<]+)</);
     if (sireMatch) horseData.sire = sireMatch[1].trim();
 
-    // آمار
-    const startsMatch = html.match(/تعداد استارت[\s\S]{0,100}?(\d+)/);
-    if (startsMatch) horseData.stats.starts = parseInt(startsMatch[1]);
+    // === ریتینگ‌ها (با پشتیبانی از ارقام فارسی) ===
+    const ratingPatterns = [
+      { key: "1200m", regex: /ریتینگ\s*[۱1][۲2]۰۰\s*متر[\s\S]{0,150}?([۰-۹0-9]+)/ },
+      { key: "distance", regex: /ریتینگ\s*مسافت[\s\S]{0,150}?([۰-۹0-9]+)/ },
+      { key: "1000m", regex: /ریتینگ\s*[۱1]۰۰۰\s*متر[\s\S]{0,150}?([۰-۹0-9]+)/ }
+    ];
+    for (const { key, regex } of ratingPatterns) {
+      const m = html.match(regex);
+      if (m) {
+        const val = m[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+        horseData.ratings[key] = parseInt(val);
+      }
+    }
 
-    const firstMatch = html.match(/مقام اول[\s\S]{0,50}?(\d+)/);
-    if (firstMatch) horseData.stats.first = parseInt(firstMatch[1]);
+    // === آمار ===
+    const startsMatch = html.match(/تعداد استارت[\s\S]{0,150}?([۰-۹0-9]+)/);
+    if (startsMatch) horseData.stats.starts = parseInt(startsMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-    const secondMatch = html.match(/مقام دوم[\s\S]{0,50}?(\d+)/);
-    if (secondMatch) horseData.stats.second = parseInt(secondMatch[1]);
+    const firstMatch = html.match(/مقام اول[\s\S]{0,80}?([۰-۹0-9]+)/);
+    if (firstMatch) horseData.stats.first = parseInt(firstMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-    const thirdMatch = html.match(/مقام سوم[\s\S]{0,50}?(\d+)/);
-    if (thirdMatch) horseData.stats.third = parseInt(thirdMatch[1]);
+    const secondMatch = html.match(/مقام دوم[\s\S]{0,80}?([۰-۹0-9]+)/);
+    if (secondMatch) horseData.stats.second = parseInt(secondMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-    const bestRatingMatch = html.match(/بهترین ریتینگ[\s\S]{0,50}?(\d+)/);
-    if (bestRatingMatch) horseData.stats.bestRating = parseInt(bestRatingMatch[1]);
+    const thirdMatch = html.match(/مقام سوم[\s\S]{0,80}?([۰-۹0-9]+)/);
+    if (thirdMatch) horseData.stats.third = parseInt(thirdMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-    // استخراج دقیق ردیف‌های جدول با HTMLRewriter
-    // از آنجایی که HTMLRewriter در Worker به صورت stream کار می‌کند،
-    // از یک رویکرد مبتنی بر regex پیشرفته‌تر استفاده می‌کنیم:
-    // پیدا کردن تمام trها با ساختار <tr>...</tr>
+    const bestRatingMatch = html.match(/بهترین ریتینگ[\s\S]{0,80}?([۰-۹0-9]+)/);
+    if (bestRatingMatch) horseData.stats.bestRating = parseInt(bestRatingMatch[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+
+    // === استخراج ردیف‌های جدول ===
+    const races = [];
     const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
     let trMatch;
 
     while ((trMatch = trRegex.exec(html)) !== null) {
       const trContent = trMatch[1];
-      // پیدا کردن تمام tdها
       const tdRegex = /<td[^>]*>([\s\S]*?)<\/td>/g;
       const cells = [];
       let tdMatch;
       while ((tdMatch = tdRegex.exec(trContent)) !== null) {
         let text = tdMatch[1]
-          .replace(/<[^>]+>/g, " ")  // حذف تگ‌ها
+          .replace(/<[^>]+>/g, " ")
           .replace(/&nbsp;/g, " ")
           .replace(/&amp;/g, "&")
           .replace(/&lt;/g, "<")
@@ -476,24 +482,18 @@ async function handleAsbHorse(horseId, env, cors) {
         cells.push(text);
       }
 
-      // فقط ردیف‌هایی که حداقل ۷ سلول دارند (شبیه ردیف مسابقه)
       if (cells.length >= 7) {
-        // بررسی اینکه آیا این ردیف یک ردیف مسابقه است (نه سرستون)
         const isHeader = cells.some(c => c.includes("میدان مسابقه") || c.includes("چابکسوار") || c === "کلاس");
         if (isHeader) continue;
 
-        // حالا ساختار واقعی ردیف را بر اساس محتوا تشخیص می‌دهیم
-        // در خروجی قبلی دیدیم که:
-        // cells[0] = "هفته 5 گنبدکاووس..." (میدان مسابقه)
-        // cells[1] = "کلاس5(75-61)" (کلاس)
-        // cells[2] = "مهندس هادی آرخی" (مالک)
-        // cells[3] = "عبدالعزيز گوك نژاد" (مربی)
-        // cells[4] = "1200" یا "میکائیل قلی زاده" (چابکسوار؟)
+        // ساختار واقعی ردیف:
+        // cells[0] = میدان مسابقه (مثلاً "هفته 5 گنبدکاووس...")
+        // cells[1] = کلاس (مثلاً "کلاس5(75-61)") — اگر خالی باشد، یعنی میدان مسابقه در این ستون است
+        // cells[2] = مالک
+        // cells[3] = مربی
+        // cells[4] = چابکسوار (اگر غیرعدد باشد) یا مسافت (اگر عدد باشد)
         // ...
-        
-        // تشخیص: اگر cells[4] عددی است (مثل 1200)، پس چابکسوار خالی است
-        // اگر cells[4] غیرعدد است، پس چابکسوار است
-        
+
         let race = {
           matchInfo: cells[0] || "",
           className: cells[1] || "",
@@ -509,42 +509,54 @@ async function handleAsbHorse(horseId, env, cors) {
           video: ""
         };
 
-        // حالا بقیه سلول‌ها را بر اساس نوع تشخیص می‌دهیم
-        let idx = 4;
-        // چابکسوار: اگر سلول بعدی غیرعددی باشد
-        if (idx < cells.length && cells[idx] && !/^[\d.,]+$/.test(cells[idx]) && !cells[idx].includes(":")) {
-          race.jockey = cells[idx];
-          idx++;
-        }
-        // مسافت: عددی مثل 1200، 1600، 1000
-        if (idx < cells.length && /^\d{3,4}$/.test(cells[idx])) {
-          race.distance = cells[idx];
-          idx++;
-        }
-        // وزن: عددی اعشاری مثل 58، 54.5
-        if (idx < cells.length && /^\d{2}(\.\d+)?$/.test(cells[idx])) {
-          race.weight = cells[idx];
-          idx++;
-        }
-        // مقام/فاصله: مثل "2 / 3.5" یا "/ 0"
-        if (idx < cells.length && (cells[idx].includes("/") || cells[idx].includes("\\"))) {
-          race.position = cells[idx];
-          idx++;
-        }
-        // دوپینگ: خالی یا مقدار
-        if (idx < cells.length && (cells[idx] === "" || cells[idx] === "-")) {
-          race.doping = cells[idx];
-          idx++;
-        }
-        // زمان: مثل "1:56.218"
-        if (idx < cells.length && /\d+:\d+/.test(cells[idx])) {
-          race.time = cells[idx];
-          idx++;
-        }
-        // IOR: عددی
-        if (idx < cells.length && /^\d{2,3}$/.test(cells[idx])) {
-          race.ior = cells[idx];
-          idx++;
+        // اگر cells[1] خالی یا شبیه میدان مسابقه است (نه کلاس)، یعنی ستون کلاس خالی است
+        const isClassEmpty = !cells[1] || !cells[1].includes("کلاس") && !cells[1].includes("مبتدی") && !cells[1].includes("نویس") && !cells[1].includes("میدن");
+        
+        if (isClassEmpty) {
+          // در این حالت، cells[0] = میدان مسابقه، cells[1] = کلاس (که خالی است)
+          // بقیه سلول‌ها یک خانه جلوتر هستند
+          race.matchInfo = cells[0] || "";
+          race.className = cells[1] || "";
+          race.owner = cells[2] || "";
+          race.trainer = cells[3] || "";
+          race.jockey = cells[4] || "";
+          race.distance = cells[5] || "";
+          race.weight = cells[6] || "";
+          race.position = cells[7] || "";
+          race.doping = cells[8] || "";
+          race.time = cells[9] || "";
+          race.ior = cells[10] || "";
+        } else {
+          // حالت عادی
+          let idx = 4;
+          if (idx < cells.length && cells[idx] && !/^[\d.,]+$/.test(cells[idx]) && !cells[idx].includes(":")) {
+            race.jockey = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && /^\d{3,4}$/.test(cells[idx])) {
+            race.distance = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && /^\d{2}(\.\d+)?$/.test(cells[idx])) {
+            race.weight = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && (cells[idx].includes("/") || cells[idx].includes("\\"))) {
+            race.position = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && (cells[idx] === "" || cells[idx] === "-")) {
+            race.doping = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && /\d+:\d+/.test(cells[idx])) {
+            race.time = cells[idx];
+            idx++;
+          }
+          if (idx < cells.length && /^\d{2,3}$/.test(cells[idx])) {
+            race.ior = cells[idx];
+            idx++;
+          }
         }
 
         races.push(race);
