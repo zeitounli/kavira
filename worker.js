@@ -318,7 +318,7 @@ async function handleHistoryPost(request, env, cors) {
   }
 }
 
-// --- تست API اسب‌دوانی (نسخه‌ی ۴: تحلیل عمیق RSC) ---
+// --- تست API اسب‌دوانی ---
 async function handleAsbTest(env, cors) {
   const results = {};
   try {
@@ -333,22 +333,18 @@ async function handleAsbTest(env, cors) {
     results.pageStatus = pageRes.status;
     results.htmlSize = html.length;
 
-    // استخراج همه‌ی RSC chunks و unescape
     const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
     const rscChunks = [];
     let m;
     while ((m = rscRegex.exec(html)) !== null) {
       let chunk = m[1];
-      try {
-        chunk = JSON.parse('"' + chunk + '"');
-      } catch (e) {}
+      try { chunk = JSON.parse('"' + chunk + '"'); } catch (e) {}
       rscChunks.push(chunk);
     }
     const fullRsc = rscChunks.join("\n");
     results.rscChunkCount = rscChunks.length;
     results.rscTotalSize = fullRsc.length;
 
-    // 1) شناسه‌های احتمالی (id)
     const idRegex = /"id"\s*:\s*"([a-z0-9]{15,30})"/g;
     const ids = [];
     let im;
@@ -357,7 +353,6 @@ async function handleAsbTest(env, cors) {
     }
     results.foundIds = [...new Set(ids)].slice(0, 30);
 
-    // 2) بافتار کلمه‌ی horse
     const horseContexts = [];
     const horseCtxRegex = /.{0,80}horse.{0,80}/gi;
     let hc;
@@ -366,7 +361,6 @@ async function handleAsbTest(env, cors) {
     }
     results.horseContexts = horseContexts;
 
-    // 3) بافتار کلمه‌ی race
     const raceContexts = [];
     const raceCtxRegex = /.{0,80}race.{0,80}/gi;
     let rc;
@@ -375,25 +369,20 @@ async function handleAsbTest(env, cors) {
     }
     results.raceContexts = raceContexts;
 
-    // 4) متن‌های فارسی
     const persianRegex = /[\u0600-\u06FF]{3,}/g;
     const persianTexts = [...new Set((fullRsc.match(persianRegex) || []))].slice(0, 50);
     results.persianTexts = persianTexts;
 
-    // 5) chunkهایی که حاوی horse هستند
     results.horseChunks = rscChunks
       .filter(c => /horse/i.test(c))
       .slice(0, 5)
       .map(c => c.substring(0, 500));
 
-    // 6) لینک‌های performance/horses
     const perfRegex = /performance\/horses[^"'\\\s]*/g;
     results.foundPerformanceLinks = [...new Set((fullRsc.match(perfRegex) || []))].slice(0, 30);
 
-    // 7) انتهای RSC (جایی که داده‌های اصلی تزریق می‌شوند)
     results.rscTail = fullRsc.substring(Math.max(0, fullRsc.length - 3000));
 
-    // 8) نمونه‌ی chunkهایی که حاوی "اسب" هستند
     results.persianChunks = rscChunks
       .filter(c => /اسب/.test(c))
       .slice(0, 3)
@@ -409,7 +398,7 @@ async function handleAsbTest(env, cors) {
   });
 }
 
-// --- استخراج لیست مسابقات (racecards) ---
+// --- استخراج لیست مسابقات و اسب‌ها از RSC ---
 async function handleAsbRacecards(env, cors) {
   try {
     const res = await fetch("https://asbdavani.app/racecards", {
@@ -431,65 +420,103 @@ async function handleAsbRacecards(env, cors) {
     }
 
     const html = await res.text();
-    const horses = [];
-    const seen = new Set();
 
-    // 1) لینک‌های مستقیم اسب
-    const horseRegex = /\/performance\/horses\/([a-zA-Z0-9]+)/g;
-    let match;
-    while ((match = horseRegex.exec(html)) !== null) {
-      const id = match[1];
-      if (!seen.has(id)) {
-        seen.add(id);
-        horses.push({
-          horseId: id,
-          horseName: "",
-          allText: ""
+    // استخراج RSC chunks و unescape
+    const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+    const rscChunks = [];
+    let m;
+    while ((m = rscRegex.exec(html)) !== null) {
+      let chunk = m[1];
+      try { chunk = JSON.parse('"' + chunk + '"'); } catch (e) {}
+      rscChunks.push(chunk);
+    }
+    const fullRsc = rscChunks.join("\n");
+
+    const horsesMap = new Map();
+    const racesList = [];
+
+    // پیدا کردن تمام raceHorses
+    const rhRegex = /"raceHorses"\s*:\s*\[/g;
+    let rhMatch;
+    while ((rhMatch = rhRegex.exec(fullRsc)) !== null) {
+      const startIdx = rhMatch.index + rhMatch[0].length - 1;
+      const endIdx = findMatchingBracket(fullRsc, startIdx, "[", "]");
+      if (endIdx === -1) continue;
+
+      const arrStr = fullRsc.substring(startIdx, endIdx + 1);
+      try {
+        const raceHorses = JSON.parse(arrStr);
+        const beforeText = fullRsc.substring(Math.max(0, rhMatch.index - 2000), rhMatch.index);
+        const raceNameMatches = beforeText.match(/"name"\s*:\s*"([^"]+)"/g);
+        const roundMatch = beforeText.match(/"round"\s*:\s*(\d+)/);
+        const raceIdMatch = beforeText.match(/"id"\s*:\s*"(cm[a-z0-9]{20,})"/);
+
+        let raceName = "";
+        if (raceNameMatches && raceNameMatches.length > 0) {
+          raceName = raceNameMatches[raceNameMatches.length - 1].replace(/"name"\s*:\s*"/, "").replace(/"$/, "");
+        }
+        const round = roundMatch ? parseInt(roundMatch[1]) : null;
+        const raceId = raceIdMatch ? raceIdMatch[1] : null;
+
+        const raceHorsesData = [];
+        for (const rh of raceHorses) {
+          if (!rh.horse || !rh.horse.id) continue;
+          const h = rh.horse;
+          const horseInfo = {
+            horseId: h.id,
+            horseName: h.name || "نامشخص",
+            birthdate: h.birthdate || "",
+            sex: h.sex || "",
+            starts: h.starts || 0,
+            p1: h.p1 || 0,
+            p2: h.p2 || 0,
+            p3: h.p3 || 0,
+            lastRanks: h.lastRanks || [],
+            fatherName: h.father?.name || "",
+            weight: rh.weight || null,
+            doping: rh.doping || null,
+            raceHorseId: rh.id || ""
+          };
+          raceHorsesData.push(horseInfo);
+
+          if (!horsesMap.has(h.id)) {
+            horsesMap.set(h.id, horseInfo);
+          }
+        }
+
+        racesList.push({
+          raceId,
+          round,
+          raceName,
+          horses: raceHorsesData
         });
-      }
+      } catch (e) {}
     }
 
-    // 2) JSON درون صفحه
-    if (horses.length === 0) {
-      const jsonMatches = [
-        /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
-        /<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/
-      ];
-      for (const re of jsonMatches) {
-        const jm = html.match(re);
-        if (jm) {
-          try {
-            const jsonData = JSON.parse(jm[1]);
-            const found = extractHorsesFromJson(jsonData, seen);
-            if (found.length > 0) {
-              horses.push(...found);
-              break;
-            }
-          } catch (e) {}
+    // اگر raceHorses پیدا نشد، روش قدیمی
+    if (horsesMap.size === 0) {
+      const horseRegex = /\/performance\/horses\/([a-zA-Z0-9]+)/g;
+      let match;
+      while ((match = horseRegex.exec(html)) !== null) {
+        const id = match[1];
+        if (!horsesMap.has(id)) {
+          horsesMap.set(id, { horseId: id, horseName: "", allText: "" });
         }
       }
     }
 
-    // 3) data-horse-id
-    if (horses.length === 0) {
-      const attrRegex = /data-(?:horse-)?id="([a-zA-Z0-9]{10,})"/g;
-      let am;
-      while ((am = attrRegex.exec(html)) !== null) {
-        const id = am[1];
-        if (!seen.has(id)) {
-          seen.add(id);
-          horses.push({ horseId: id, horseName: "", allText: "" });
-        }
-      }
-    }
+    const horses = [...horsesMap.values()];
+    racesList.sort((a, b) => (a.round || 0) - (b.round || 0));
 
     const note = horses.length === 0
-      ? "صفحه‌ی racecards احتمالاً با JavaScript رندر می‌شود و لینک اسب در HTML اولیه وجود ندارد. باید API داخلی asbdavani پیدا شود."
-      : `لیست اسب‌ها با موفقیت استخراج شد (${horses.length} مورد).`;
+      ? "هیچ اسبی یافت نشد. ممکن است صفحه‌ی racecards ساختار متفاوتی داشته باشد."
+      : `${horses.length} اسب در ${racesList.length} مسابقه پیدا شد.`;
 
     return new Response(JSON.stringify({
       horses,
+      races: racesList,
       count: horses.length,
+      racesCount: racesList.length,
       note
     }, null, 2), {
       status: 200,
@@ -504,6 +531,26 @@ async function handleAsbRacecards(env, cors) {
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+}
+
+// --- تابع کمکی: پیدا کردن براکت بسته‌ی متناظر ---
+function findMatchingBracket(str, startIdx, openChar, closeChar) {
+  let depth = 0;
+  let inString = false;
+  let escapeNext = false;
+  for (let i = startIdx; i < str.length; i++) {
+    const ch = str[i];
+    if (escapeNext) { escapeNext = false; continue; }
+    if (ch === "\\") { escapeNext = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === openChar) depth++;
+    else if (ch === closeChar) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
 }
 
 // --- تابع کمکی: جستجوی بازگشتی برای یافتن اسب‌ها در JSON ---
