@@ -62,11 +62,18 @@
   .race-group .race-name { font-size: 15px; color: #38bdf8; font-weight: bold; }
   .race-group .race-count { font-size: 13px; color: #94a3b8; }
 
-  .race-ai-btn { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .race-summary { background: #0b1220; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #cbd5e1; border: 1px solid rgba(71,85,105,0.3); }
+  .race-summary span { display: flex; align-items: center; gap: 4px; }
 
-  .horse-row { background: #0b1220; border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; position: relative; }
+  .race-ai-btn { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .reminder-btn { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-left: 8px; }
+
+  .horse-row { background: #0b1220; border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; position: relative; border-right: 4px solid transparent; }
   .horse-row:hover { border-color: #38bdf8; background: rgba(56,189,248,0.05); }
   .horse-row.selected { border-color: #34d399; background: rgba(52,211,153,0.08); }
+  .horse-row.score-high { border-right-color: #34d399; }
+  .horse-row.score-mid { border-right-color: #fbbf24; }
+  .horse-row.score-low { border-right-color: #94a3b8; }
   .horse-row .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .horse-row .h-name { font-size: 16px; font-weight: bold; color: #e2e8f0; }
   .horse-row .h-weight { font-size: 13px; background: rgba(56,189,248,0.15); color: #38bdf8; padding: 3px 10px; border-radius: 6px; }
@@ -111,6 +118,7 @@
   .radar-legend .dot { width: 12px; height: 12px; border-radius: 50%; }
 
   .empty-state { text-align: center; color: #94a3b8; padding: 30px; font-size: 14px; }
+  .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
 
   .btn-share { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 8px; }
 
@@ -127,20 +135,45 @@
 
   .save-btn { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 8px; }
   .saved-analyses-list { margin-top: 12px; }
-  .saved-analysis-item { background: #0b1220; border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); font-size: 13px; }
+  .saved-analysis-item { background: #0b1220; border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); font-size: 13px; position: relative; }
   .saved-analysis-item .meta { color: #94a3b8; margin-bottom: 6px; font-size: 13px; }
   .saved-analysis-item .content { color: #cbd5e1; max-height: 80px; overflow: hidden; font-size: 13px; }
+  .saved-analysis-item .delete-btn { position: absolute; top: 8px; left: 8px; background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); padding: 4px 10px; border-radius: 6px; font-family: inherit; font-size: 11px; cursor: pointer; }
 
   .multi-model-result { background: #0b1220; border-radius: 12px; padding: 14px; margin-top: 10px; font-size: 14px; border: 1px solid rgba(124,58,237,0.3); }
   .model-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(71,85,105,0.2); font-size: 13px; }
   .model-row .model-name { color: #94a3b8; }
   .model-row .model-answer { color: #cbd5e1; }
 
-  .reminder-btn { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-left: 8px; }
+  /* رأی‌گیری وزنی */
+  .vote-result { background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(124,58,237,0.1)); border-radius: 12px; padding: 14px; margin-top: 10px; border: 1px solid rgba(56,189,248,0.3); }
+  .vote-result h4 { color: #38bdf8; margin-bottom: 10px; font-size: 15px; }
+  .vote-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .vote-bar .name { flex: 1; font-size: 13px; color: #e2e8f0; }
+  .vote-bar .bar { flex: 2; height: 8px; background: rgba(71,85,105,0.3); border-radius: 4px; overflow: hidden; }
+  .vote-bar .bar .fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #7c3aed); border-radius: 4px; transition: 0.3s; }
+  .vote-bar .percent { font-size: 13px; color: #38bdf8; font-weight: bold; min-width: 50px; text-align: left; }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+  .toast { background: #1e293b; color: #e2e8f0; padding: 12px 20px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.3); font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); animation: slideUp 0.3s ease; pointer-events: auto; max-width: 90%; text-align: center; }
+  .toast.success { border-color: rgba(34,197,94,0.5); background: linear-gradient(135deg, rgba(34,197,94,0.15), #1e293b); }
+  .toast.error { border-color: rgba(239,68,68,0.5); background: linear-gradient(135deg, rgba(239,68,68,0.15), #1e293b); }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Onboarding */
+  .onboarding-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .onboarding-content { background: #131c2e; border-radius: 16px; padding: 24px; max-width: 500px; width: 100%; border: 1px solid rgba(56,189,248,0.3); text-align: center; }
+  .onboarding-content h2 { color: #38bdf8; font-size: 20px; margin-bottom: 16px; }
+  .onboarding-content p { color: #cbd5e1; font-size: 14px; line-height: 1.8; margin-bottom: 12px; }
+  .onboarding-content .step { text-align: right; background: #0b1220; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }
+  .onboarding-content .step .num { color: #38bdf8; font-weight: bold; }
+  .onboarding-content button { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 12px; }
 
   @media print {
     body { background: white; color: black; }
-    header, .tabs, .search-box, .compare-bar, .race-ai-btn, .save-btn, .reminder-btn, .btn-analyze, .btn-share, .modal { display: none !important; }
+    header, .tabs, .search-box, .compare-bar, .race-ai-btn, .save-btn, .reminder-btn, .btn-analyze, .btn-share, .modal, .toast-container, .onboarding-overlay { display: none !important; }
     .card, .race-group { border: 1px solid #ccc; background: white; }
     .ai-result, .race-ai-result { background: #f5f5f5; color: black; }
     .stat-box { background: #f5f5f5; border: 1px solid #ccc; }
@@ -177,17 +210,17 @@
   </div>
 
   <div class="tabs">
-    <button class="tab active" id="tab-horse" onclick="switchTab('horse')">🔍 جستجو</button>
-    <button class="tab" id="tab-races" onclick="switchTab('races')">🏁 مسابقات</button>
-    <button class="tab" id="tab-archive" onclick="switchTab('archive')">📅 آرشیو</button>
-    <button class="tab" id="tab-saved" onclick="switchTab('saved')">💾 ذخیره‌شده‌ها</button>
+    <button class="tab active" id="tab-horse" onclick="switchTab('horse')" aria-label="تب جستجوی اسب">🔍 جستجو</button>
+    <button class="tab" id="tab-races" onclick="switchTab('races')" aria-label="تب لیست مسابقات">🏁 مسابقات</button>
+    <button class="tab" id="tab-archive" onclick="switchTab('archive')" aria-label="تب آرشیو مسابقات">📅 آرشیو</button>
+    <button class="tab" id="tab-saved" onclick="switchTab('saved')" aria-label="تب تحلیل‌های ذخیره‌شده">💾 ذخیره‌شده‌ها</button>
   </div>
 
   <!-- تب جستجوی اسب -->
   <div id="tab-horse-content">
     <div class="search-box">
       <h2>🔍 شناسه‌ی اسب را وارد کنید</h2>
-      <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07">
+      <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07" aria-label="شناسه‌ی اسب">
       <button id="load-btn" onclick="loadHorse()">بارگذاری اطلاعات اسب</button>
       <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید.</p>
     </div>
@@ -199,19 +232,26 @@
     <div class="search-box">
       <h2>🏁 لیست مسابقات و اسب‌ها</h2>
       <div class="filter-row">
-        <select id="filter-sex">
+        <select id="filter-sex" aria-label="فیلتر جنسیت">
           <option value="">همه‌ی جنسیت‌ها</option>
           <option value="MALE">نریان</option>
           <option value="FEMALE">مادیان</option>
         </select>
-        <select id="filter-sort">
-          <option value="default">مرتب‌سازی: پیش‌فرض</option>
-          <option value="winrate">درصد برد</option>
-          <option value="starts">تعداد استارت</option>
-          <option value="weight">وزن</option>
+        <select id="filter-score" aria-label="فیلتر امتیاز هوشمند">
+          <option value="">همه‌ی امتیازها</option>
+          <option value="high">برتر (سبز)</option>
+          <option value="mid">متوسط (زرد)</option>
+          <option value="low">ضعیف (خاکستری)</option>
         </select>
       </div>
-      <input id="search-name" type="text" placeholder="🔍 جستجوی نام اسب..." oninput="filterByName()">
+      <select id="filter-sort" aria-label="مرتب‌سازی">
+        <option value="default">مرتب‌سازی: پیش‌فرض</option>
+        <option value="winrate">درصد برد</option>
+        <option value="starts">تعداد استارت</option>
+        <option value="weight">وزن</option>
+        <option value="smart">امتیاز هوشمند</option>
+      </select>
+      <input id="search-name" type="text" placeholder="🔍 جستجوی نام اسب..." oninput="filterByName()" aria-label="جستجوی نام اسب">
       <button id="load-races-btn" onclick="loadRacecards()">بارگذاری لیست مسابقات</button>
       <button id="refresh-btn" onclick="loadRacecards(true)" style="background: linear-gradient(135deg, #475569, #334155); margin-top: 8px;">🔄 بروزرسانی</button>
       <p class="hint">برای مقایسه، روی اسب‌ها کلیک کنید. کلیک ساده = انتخاب، دوباره = لغو.</p>
@@ -236,7 +276,7 @@
     <div class="search-box">
       <h2>📅 آرشیو مسابقات گذشته</h2>
       <p class="hint" style="margin-top:0;margin-bottom:10px;">تاریخ را انتخاب کنید تا مسابقات آن روز را ببینید.</p>
-      <input id="archive-date" type="date">
+      <input id="archive-date" type="date" aria-label="تاریخ آرشیو">
       <button onclick="loadArchive()">بارگذاری آرشیو</button>
       <div id="archive-dates" style="margin-top:10px;"></div>
     </div>
@@ -249,6 +289,7 @@
       <h2>💾 تحلیل‌های ذخیره‌شده</h2>
       <button onclick="loadSavedAnalyses()">بارگذاری از حافظه</button>
       <button onclick="syncToGitHub()" style="background: linear-gradient(135deg, #16a34a, #15803d); margin-top: 8px;">📤 همگام‌سازی با GitHub</button>
+      <button onclick="clearAllAnalyses()" style="background: linear-gradient(135deg, #dc2626, #b91c1c); margin-top: 8px;">🗑️ پاک کردن همه</button>
       <p class="hint">تحلیل‌های ذخیره‌شده در مرورگر شما و گیت‌هاب (از طریق endpoint `/knowledge`).</p>
     </div>
     <div id="saved-result"></div>
@@ -256,9 +297,9 @@
 </div>
 
 <!-- مودال مقایسه -->
-<div class="modal" id="compare-modal" onclick="if(event.target===this)closeComparison()">
+<div class="modal" id="compare-modal" onclick="if(event.target===this)closeComparison()" role="dialog" aria-label="مقایسه‌ی اسب‌ها">
   <div class="modal-content">
-    <button class="close" onclick="closeComparison()">✕</button>
+    <button class="close" onclick="closeComparison()" aria-label="بستن">✕</button>
     <h3>⚖️ مقایسه‌ی اسب‌ها</h3>
     <div class="radar-container" id="radar-container"></div>
     <div class="radar-legend" id="radar-legend"></div>
@@ -266,15 +307,67 @@
   </div>
 </div>
 
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
 <script>
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
 const CACHE_KEY = "kavira_racecards_cache";
 const CACHE_TTL = 10 * 60 * 1000;
 const SAVED_ANALYSES_KEY = "kavira_saved_analyses";
 const NOTIF_SEEN_KEY = "kavira_notif_seen";
+const ONBOARDING_KEY = "kavira_onboarding_seen";
 
 let currentRacesData = null;
 let selectedHorseIds = new Set();
+
+// === Toast ===
+function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transition = "opacity 0.3s";
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// === UUID ===
+function uuid() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
+// === Onboarding ===
+function showOnboardingIfNeeded() {
+  if (localStorage.getItem(ONBOARDING_KEY)) return;
+  const overlay = document.createElement("div");
+  overlay.className = "onboarding-overlay";
+  overlay.innerHTML = `
+    <div class="onboarding-content">
+      <h2>🐎 به کاویرا خوش آمدید!</h2>
+      <p>داشبورد تحلیل حرفه‌ای اسب‌دوانی</p>
+      <div class="step"><span class="num">۱.</span> در تب «🏁 مسابقات» روی «بارگذاری لیست مسابقات» بزنید</div>
+      <div class="step"><span class="num">۲.</span> روی اسب‌ها کلیک کنید تا برای مقایسه انتخاب شوند</div>
+      <div class="step"><span class="num">۳.</span> روی «🤖 پیش‌بینی برنده» هر دور بزنید تا AI برنده را پیش‌بینی کند</div>
+      <div class="step"><span class="num">۴.</span> تحلیل‌ها را ذخیره کنید و با GitHub همگام‌سازی کنید</div>
+      <button onclick="dismissOnboarding()">شروع کنیم!</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function dismissOnboarding() {
+  localStorage.setItem(ONBOARDING_KEY, "1");
+  const overlay = document.querySelector(".onboarding-overlay");
+  if (overlay) overlay.remove();
+}
 
 // === مدیریت تب‌ها ===
 function switchTab(tab) {
@@ -291,7 +384,7 @@ function switchTab(tab) {
 // === بارگذاری اطلاعات اسب ===
 async function loadHorse(horseIdParam) {
   const horseId = horseIdParam || document.getElementById("horse-id").value.trim();
-  if (!horseId) return alert("شناسه‌ی اسب را وارد کنید");
+  if (!horseId) return showToast("شناسه‌ی اسب را وارد کنید", "error");
 
   switchTab("horse");
   document.getElementById("horse-id").value = horseId;
@@ -376,7 +469,7 @@ async function loadHorse(horseIdParam) {
           <td class="${posClass}">${r.position || "—"}</td>
           <td>${r.time || "—"}</td>
           <td>${r.ior || "—"}</td>
-          <td>${r.video ? `<a href="${r.video}" target="_blank" style="color:#dc2626;">🎬</a>` : "—"}</td>
+          <td>${r.video ? `<a href="${r.video}" target="_blank" style="color:#dc2626;" aria-label="ویدیو">🎬</a>` : "—"}</td>
         </tr>
       `;
     });
@@ -409,7 +502,7 @@ function shareHorse(horseId, name) {
   if (navigator.share) {
     navigator.share({ title: `اسب ${name}`, text: `اطلاعات اسب ${name} در کاویرا`, url });
   } else {
-    navigator.clipboard.writeText(url).then(() => alert("لینک کپی شد: " + url));
+    navigator.clipboard.writeText(url).then(() => showToast("لینک کپی شد", "success"));
   }
 }
 
@@ -475,6 +568,7 @@ function printAnalysis() { window.print(); }
 function saveAnalysis(analysis) {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_ANALYSES_KEY) || "[]");
+    if (!analysis.id) analysis.id = uuid();
     saved.push(analysis);
     if (saved.length > 100) saved.shift();
     localStorage.setItem(SAVED_ANALYSES_KEY, JSON.stringify(saved));
@@ -482,9 +576,9 @@ function saveAnalysis(analysis) {
 }
 
 async function saveAnalysisToLocalAndGitHub(type, id, name, answer) {
-  const analysis = { type, id, name, answer, timestamp: Date.now() };
+  const analysis = { id: uuid(), type, id_ref: id, name, answer, timestamp: Date.now() };
   saveAnalysis(analysis);
-  alert("✅ تحلیل در حافظه‌ی محلی ذخیره شد. برای همگام‌سازی با GitHub به تب «💾 ذخیره‌شده‌ها» بروید.");
+  showToast("✅ تحلیل ذخیره شد", "success");
 }
 
 function loadSavedAnalyses() {
@@ -492,14 +586,15 @@ function loadSavedAnalyses() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_ANALYSES_KEY) || "[]");
     if (saved.length === 0) {
-      result.innerHTML = '<div class="empty-state">هیچ تحلیلی ذخیره نشده است.</div>';
+      result.innerHTML = '<div class="empty-state"><div class="icon">💾</div>هیچ تحلیلی ذخیره نشده است.<br>پس از تحلیل با AI، روی «ذخیره» کلیک کنید.</div>';
       return;
     }
     let html = `<div class="card"><h3>💾 ${saved.length} تحلیل ذخیره‌شده</h3></div>`;
-    saved.reverse().forEach(a => {
+    saved.slice().reverse().forEach(a => {
       const date = new Date(a.timestamp).toLocaleDateString("fa-IR");
       html += `
         <div class="saved-analysis-item">
+          <button class="delete-btn" onclick="deleteAnalysis('${a.id}')" aria-label="حذف">🗑️ حذف</button>
           <div class="meta">${a.type === "horse" ? "🐎 اسب" : "🏁 مسابقه"} — ${a.name || a.raceName || "—"} — ${date}</div>
           <div class="content">${(a.answer || "").substring(0, 200)}...</div>
         </div>
@@ -511,13 +606,32 @@ function loadSavedAnalyses() {
   }
 }
 
+function deleteAnalysis(id) {
+  try {
+    let saved = JSON.parse(localStorage.getItem(SAVED_ANALYSES_KEY) || "[]");
+    saved = saved.filter(a => a.id !== id);
+    localStorage.setItem(SAVED_ANALYSES_KEY, JSON.stringify(saved));
+    showToast("✅ تحلیل حذف شد", "success");
+    loadSavedAnalyses();
+  } catch (e) {
+    showToast("خطا در حذف", "error");
+  }
+}
+
+function clearAllAnalyses() {
+  if (!confirm("همه‌ی تحلیل‌های ذخیره‌شده حذف شوند؟")) return;
+  localStorage.removeItem(SAVED_ANALYSES_KEY);
+  showToast("✅ همه حذف شدند", "success");
+  loadSavedAnalyses();
+}
+
 async function syncToGitHub() {
   const result = document.getElementById("saved-result");
   result.innerHTML = '<div class="loading">⏳ در حال همگام‌سازی با GitHub...</div>';
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_ANALYSES_KEY) || "[]");
     if (saved.length === 0) {
-      result.innerHTML = '<div class="empty-state">هیچ تحلیلی برای همگام‌سازی وجود ندارد.</div>';
+      result.innerHTML = '<div class="empty-state"><div class="icon">📤</div>هیچ تحلیلی برای همگام‌سازی وجود ندارد.</div>';
       return;
     }
     const getRes = await fetch(`${WORKER_URL}knowledge`);
@@ -526,7 +640,18 @@ async function syncToGitHub() {
       const getData = await getRes.json();
       existing = getData.items || [];
     }
-    const newItems = saved.map(a => `[ASB-ANALYSIS] ${a.type}|${a.id || ""}|${a.name || a.raceName || ""}|${a.timestamp}|${a.answer}`);
+    // حذف تکراری‌ها بر اساس UUID
+    const existingIds = new Set(existing.map(e => {
+      const m = e.match(/\[ASB-ANALYSIS\]\s*([^\|]+)/);
+      return m ? m[1] : null;
+    }).filter(Boolean));
+    const newItems = saved
+      .filter(a => !existingIds.has(a.id))
+      .map(a => `[ASB-ANALYSIS] ${a.id}|${a.type}|${a.id_ref || ""}|${a.name || a.raceName || ""}|${a.timestamp}|${a.answer}`);
+    if (newItems.length === 0) {
+      result.innerHTML = '<div class="empty-state"><div class="icon">✅</div>همه‌ی تحلیل‌ها قبلاً همگام شده‌اند.</div>';
+      return;
+    }
     const combined = [...existing, ...newItems];
     const postRes = await fetch(`${WORKER_URL}knowledge`, {
       method: "POST",
@@ -534,6 +659,7 @@ async function syncToGitHub() {
       body: JSON.stringify({ items: combined })
     });
     if (postRes.ok) {
+      showToast(`✅ ${newItems.length} تحلیل همگام شد`, "success");
       result.innerHTML = `<div class="card"><h3>✅ ${newItems.length} تحلیل با موفقیت به GitHub همگام شد</h3></div>`;
     } else {
       result.innerHTML = `<div class="error">خطا در همگام‌سازی با GitHub (کد ${postRes.status})</div>`;
@@ -576,7 +702,7 @@ async function loadRacecards(forceRefresh = false) {
     const data = await res.json();
 
     if (!data.races || data.races.length === 0) {
-      result.innerHTML = '<div class="empty-state">هیچ مسابقه‌ای یافت نشد.</div>';
+      result.innerHTML = '<div class="empty-state"><div class="icon">🏁</div>هیچ مسابقه‌ای یافت نشد.</div>';
       return;
     }
 
@@ -622,10 +748,18 @@ function calcSmartScore(h) {
   return (winRate * 0.5 + top3Rate * 0.3 + recentBonus * 0.2) * 100;
 }
 
+function getScoreClass(h) {
+  const s = calcSmartScore(h);
+  if (s >= 20) return "score-high";
+  if (s >= 8) return "score-mid";
+  return "score-low";
+}
+
 // === رندر لیست مسابقات ===
 function renderRacecards(data, searchQuery = "") {
   const result = document.getElementById("races-result");
   const filterSex = document.getElementById("filter-sex").value;
+  const filterScore = document.getElementById("filter-score").value;
   const filterSort = document.getElementById("filter-sort").value;
 
   let html = `
@@ -643,12 +777,24 @@ function renderRacecards(data, searchQuery = "") {
     if (filterSex) horses = horses.filter(h => h.sex === filterSex);
     if (searchQuery) horses = horses.filter(h => (h.horseName || "").toLowerCase().includes(searchQuery.toLowerCase()));
 
+    if (filterScore) {
+      horses = horses.filter(h => {
+        const cls = getScoreClass(h);
+        if (filterScore === "high") return cls === "score-high";
+        if (filterScore === "mid") return cls === "score-mid";
+        if (filterScore === "low") return cls === "score-low";
+        return true;
+      });
+    }
+
     if (filterSort === "winrate") {
       horses.sort((a, b) => (b.p1 / Math.max(b.starts, 1)) - (a.p1 / Math.max(a.starts, 1)));
     } else if (filterSort === "starts") {
       horses.sort((a, b) => (b.starts || 0) - (a.starts || 0));
     } else if (filterSort === "weight") {
       horses.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    } else if (filterSort === "smart") {
+      horses.sort((a, b) => calcSmartScore(b) - calcSmartScore(a));
     }
 
     let smartWinner = null, maxScore = -1;
@@ -657,14 +803,26 @@ function renderRacecards(data, searchQuery = "") {
       if (s > maxScore) { maxScore = s; smartWinner = h; }
     });
 
+    // خلاصه‌ی آماری دور
+    const males = horses.filter(h => h.sex === "MALE").length;
+    const females = horses.filter(h => h.sex === "FEMALE").length;
+    const avgWeight = horses.length > 0 ? (horses.reduce((s, h) => s + (h.weight || 0), 0) / horses.length).toFixed(1) : 0;
+    const avgWinRate = horses.length > 0 ? (horses.reduce((s, h) => s + (h.starts > 0 ? h.p1 / h.starts * 100 : 0), 0) / horses.length).toFixed(1) : 0;
+
     html += `
       <div class="race-group" data-race-id="${race.raceId || ''}">
         <div class="race-header">
           <div class="race-round">دور ${roundNum}</div>
           <div class="race-name">${raceName}</div>
           <div class="race-count">${horses.length} اسب</div>
-          <button class="race-ai-btn" onclick="predictRaceWinner('${race.raceId || ''}', ${roundNum})">🤖 پیش‌بینی برنده</button>
-          <button class="reminder-btn" onclick="setRaceReminder('${race.raceId || ''}', ${roundNum})">🔔 یادآوری</button>
+          <button class="race-ai-btn" onclick="predictRaceWinner('${race.raceId || ''}', ${roundNum})" aria-label="پیش‌بینی برنده">🤖 پیش‌بینی برنده</button>
+          <button class="reminder-btn" onclick="setRaceReminder('${race.raceId || ''}', ${roundNum})" aria-label="یادآوری">🔔 یادآوری</button>
+        </div>
+        <div class="race-summary">
+          <span>♂ نریان: ${males}</span>
+          <span>♀ مادیان: ${females}</span>
+          <span>⚖️ میانگین وزن: ${avgWeight}</span>
+          <span>📊 میانگین برد: ${avgWinRate}%</span>
         </div>
         <div id="race-ai-${race.raceId || roundNum}" class="race-ai-result" style="display:none;"></div>
     `;
@@ -676,6 +834,7 @@ function renderRacecards(data, searchQuery = "") {
       const lastRanks = (h.lastRanks || []).slice(0, 6);
       const isSelected = selectedHorseIds.has(h.horseId);
       const isSmart = smartWinner && smartWinner.horseId === h.horseId && h.starts > 0;
+      const scoreClass = getScoreClass(h);
 
       const maxRank = Math.max(...lastRanks, 10);
       const bars = lastRanks.map(r => {
@@ -688,7 +847,7 @@ function renderRacecards(data, searchQuery = "") {
       }).join("");
 
       html += `
-        <div class="horse-row ${isSelected ? 'selected' : ''}" onclick="toggleSelect('${h.horseId}', event)">
+        <div class="horse-row ${isSelected ? 'selected' : ''} ${scoreClass}" onclick="toggleSelect('${h.horseId}', event)" role="button" tabindex="0">
           ${isSmart ? '<div class="smart-badge">🏆 انتخاب هوشمند</div>' : ''}
           <div class="row-top">
             <div class="h-name">🐎 ${h.horseName || "نامشخص"}</div>
@@ -720,7 +879,7 @@ function filterByName() {
   if (currentRacesData) renderRacecards(currentRacesData, q);
 }
 
-// === پیش‌بینی ترکیبی ===
+// === پیش‌بینی ترکیبی موازی + رأی‌گیری وزنی ===
 async function predictRaceWinner(raceId, roundNum) {
   if (!currentRacesData) return;
   const race = currentRacesData.races.find(r => r.raceId === raceId) || currentRacesData.races.find(r => r.round === roundNum);
@@ -728,7 +887,7 @@ async function predictRaceWinner(raceId, roundNum) {
 
   const resultDiv = document.getElementById(`race-ai-${raceId || roundNum}`);
   resultDiv.style.display = "block";
-  resultDiv.innerHTML = "⏳ در حال پیش‌بینی ترکیبی با ۳ مدل هوش مصنوعی...";
+  resultDiv.innerHTML = "⏳ در حال پیش‌بینی ترکیبی با ۳ مدل هوش مصنوعی (موازی)...";
 
   const horsesText = race.horses.map((h, i) => {
     const wr = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(1) : "0";
@@ -746,35 +905,69 @@ ${horsesText}
 
 پاسخ را به فارسی و خلاصه بنویس.`;
 
-  const models = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "qwen/qwen3-32b"];
-  const results = [];
+  // وزن مدل‌ها (بر اساس قدرت)
+  const models = [
+    { name: "openai/gpt-oss-120b", weight: 1.0 },
+    { name: "llama-3.3-70b-versatile", weight: 0.9 },
+    { name: "qwen/qwen3-32b", weight: 0.8 }
+  ];
+
+  // اجرای موازی
+  const promises = models.map(m =>
+    fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: prompt, knowledge: [], model: m.name })
+    })
+      .then(r => r.json())
+      .then(d => ({ model: m.name, weight: m.weight, answer: d.answer || "خطا" }))
+      .catch(e => ({ model: m.name, weight: m.weight, answer: "خطا: " + e.message }))
+  );
 
   try {
-    for (const model of models) {
-      try {
-        const res = await fetch(WORKER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: prompt, knowledge: [], model })
-        });
-        const result = await res.json();
-        if (result.answer) results.push({ model, answer: result.answer });
-      } catch (e) {
-        results.push({ model, answer: "خطا: " + e.message });
-      }
-    }
+    const results = await Promise.all(promises);
 
-    if (results.length === 0) {
-      resultDiv.innerHTML = `<span style="color:#ef4444;">هیچ مدلی پاسخی نداد.</span>`;
-      return;
-    }
+    // رأی‌گیری وزنی: هر مدل ممکن است نام اسب برنده را در پاسخ داشته باشد
+    const horseNames = race.horses.map(h => h.horseName).filter(Boolean);
+    const votes = {};
+    horseNames.forEach(n => votes[n] = 0);
+
+    results.forEach(r => {
+      if (!r.answer || r.answer === "خطا") return;
+      horseNames.forEach(name => {
+        if (r.answer.includes(name)) {
+          votes[name] += r.weight;
+        }
+      });
+    });
+
+    const totalWeight = results.reduce((s, r) => s + (r.answer !== "خطا" ? r.weight : 0), 0) || 1;
+    const sortedVotes = Object.entries(votes).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 
     let html = `<div style="font-weight:bold;margin-bottom:8px;">🏆 پیش‌بینی ترکیبی (${results.length} مدل):</div>`;
+
+    // رأی‌گیری وزنی
+    if (sortedVotes.length > 0) {
+      html += `<div class="vote-result"><h4>📊 رأی‌گیری وزنی</h4>`;
+      sortedVotes.slice(0, 5).forEach(([name, w]) => {
+        const percent = ((w / totalWeight) * 100).toFixed(1);
+        html += `
+          <div class="vote-bar">
+            <span class="name">${name}</span>
+            <div class="bar"><div class="fill" style="width:${percent}%;"></div></div>
+            <span class="percent">${percent}%</span>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    }
+
+    // نتایج هر مدل
     results.forEach(r => {
       html += `
         <div class="multi-model-result">
           <div class="model-row">
-            <span class="model-name">${r.model.split("/")[1]}</span>
+            <span class="model-name">${r.model.split("/")[1]} (وزن ${r.weight})</span>
           </div>
           <div style="margin-top:6px;">${r.answer}</div>
         </div>
@@ -782,17 +975,18 @@ ${horsesText}
     });
 
     resultDiv.innerHTML = html;
-    saveAnalysis({ type: "race", raceId, raceName: race.raceName, round: roundNum, answer: JSON.stringify(results), timestamp: Date.now() });
+    saveAnalysis({ id: uuid(), type: "race", raceId, raceName: race.raceName, round: roundNum, answer: JSON.stringify(results), timestamp: Date.now() });
   } catch (e) {
     resultDiv.innerHTML = `<span style="color:#ef4444;">خطای شبکه: ${e.message}</span>`;
   }
 }
 
+// === یادآوری ===
 function setRaceReminder(raceId, roundNum) {
   const timeStr = prompt("چند دقیقه قبل از شروع مسابقه یادآوری شود؟", "30");
   if (!timeStr) return;
   const minutes = parseInt(timeStr);
-  if (isNaN(minutes) || minutes < 1) return alert("عدد معتبر وارد کنید");
+  if (isNaN(minutes) || minutes < 1) return showToast("عدد معتبر وارد کنید", "error");
 
   const reminders = JSON.parse(localStorage.getItem("kavira_reminders") || "[]");
   reminders.push({ raceId, roundNum, minutes, timestamp: Date.now() });
@@ -809,14 +1003,14 @@ function setRaceReminder(raceId, roundNum) {
     });
   }
 
-  alert(`✅ یادآوری برای دور ${roundNum} تنظیم شد.`);
+  showToast(`✅ یادآوری برای دور ${roundNum} تنظیم شد`, "success");
 }
 
 function toggleSelect(horseId, event) {
   if (selectedHorseIds.has(horseId)) {
     selectedHorseIds.delete(horseId);
   } else {
-    if (selectedHorseIds.size >= 4) return alert("حداکثر ۴ اسب برای مقایسه");
+    if (selectedHorseIds.size >= 4) return showToast("حداکثر ۴ اسب برای مقایسه", "error");
     selectedHorseIds.add(horseId);
   }
   if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
@@ -957,9 +1151,10 @@ function closeComparison() {
   document.getElementById("compare-modal").classList.remove("open");
 }
 
+// === آرشیو ===
 async function loadArchive() {
   const date = document.getElementById("archive-date").value;
-  if (!date) return alert("تاریخ را انتخاب کنید");
+  if (!date) return showToast("تاریخ را انتخاب کنید", "error");
 
   const result = document.getElementById("archive-result");
   result.innerHTML = '<div class="loading">⏳ در حال بارگذاری آرشیو...</div>';
@@ -967,12 +1162,12 @@ async function loadArchive() {
   try {
     const res = await fetch(`${WORKER_URL}asb/racecards?date=${date}`);
     if (!res.ok) {
-      result.innerHTML = `<div class="error">خطا در دریافت آرشیو (کد ${res.status}). ممکن است آرشیو تاریخ انتخابی وجود نداشته باشد.</div>`;
+      result.innerHTML = `<div class="error">خطا در دریافت آرشیو (کد ${res.status}).<br><small>ممکن است آرشیو تاریخ انتخابی وجود نداشته باشد یا Worker از پارامتر date پشتیبانی نکند.</small></div>`;
       return;
     }
     const data = await res.json();
     if (!data.races || data.races.length === 0) {
-      result.innerHTML = '<div class="empty-state">هیچ مسابقه‌ای برای این تاریخ یافت نشد.</div>';
+      result.innerHTML = '<div class="empty-state"><div class="icon">📅</div>هیچ مسابقه‌ای برای این تاریخ یافت نشد.</div>';
       return;
     }
     currentRacesData = data;
@@ -1021,12 +1216,25 @@ function renderArchive(data) {
   result.innerHTML = html;
 }
 
+// === راه‌اندازی ===
 document.addEventListener("DOMContentLoaded", () => {
+  showOnboardingIfNeeded();
+
   document.getElementById("filter-sex").addEventListener("change", () => {
+    if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  });
+  document.getElementById("filter-score").addEventListener("change", () => {
     if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
   });
   document.getElementById("filter-sort").addEventListener("change", () => {
     if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  });
+
+  // Keyboard navigation برای اسب‌ها
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.classList.contains("horse-row")) {
+      e.target.click();
+    }
   });
 
   const params = new URLSearchParams(location.search);
