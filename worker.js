@@ -348,7 +348,7 @@ async function handleAsbTest(env, cors) {
   });
 }
 
-// --- استخراج HTML خام (برای دیباگ) ---
+// --- استخراج HTML خام بخش بالای صفحه (برای دیباگ) ---
 async function handleAsbHorseRaw(horseId, env, cors) {
   try {
     const res = await fetch(`https://asbdavani.app/performance/horses/${horseId}`, {
@@ -358,9 +358,11 @@ async function handleAsbHorseRaw(horseId, env, cors) {
       }
     });
     const html = await res.text();
+    // بخش بالای صفحه (قبل از <table>)
     const tableStart = html.indexOf("<table");
     const topHtml = tableStart > 0 ? html.substring(0, tableStart) : html.substring(0, 50000);
-    return new Response(topHtml, {
+    // محدود کردن به 30000 کاراکتر برای حجم کمتر
+    return new Response(topHtml.substring(0, 30000), {
       status: 200,
       headers: { ...cors, "Content-Type": "text/html; charset=utf-8" }
     });
@@ -372,7 +374,7 @@ async function handleAsbHorseRaw(horseId, env, cors) {
   }
 }
 
-// --- استخراج داده‌های اسب (نسخه‌ی کامل) ---
+// --- استخراج داده‌های اسب (نسخه‌ی کامل با plainText) ---
 async function handleAsbHorse(horseId, env, cors) {
   try {
     const pageUrl = `https://asbdavani.app/performance/horses/${horseId}`;
@@ -397,7 +399,7 @@ async function handleAsbHorse(horseId, env, cors) {
 
     const html = await res.text();
 
-    // تبدیل کل HTML به متن ساده (حذف تگ‌ها) برای regex
+    // تبدیل HTML به متن ساده (حذف تگ‌ها) برای استخراج بهتر
     const plainText = html
       .replace(/<script[\s\S]*?<\/script>/g, " ")
       .replace(/<style[\s\S]*?<\/style>/g, " ")
@@ -427,32 +429,40 @@ async function handleAsbHorse(horseId, env, cors) {
     const nameMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (nameMatch) horseData.name = nameMatch[1].replace(/<[^>]+>/g, "").trim();
 
-    // === سن، جنسیت، نژاد ===
-    // از متن ساده استفاده می‌کنیم
+    // === سن، جنسیت، نژاد (از plainText) ===
+    // الگو: "3 ساله نریان ترکمن" یا با ارقام فارسی
     const ageGenderBreedMatch = plainText.match(/(\d+)\s*ساله\s*(نریان|مادیان|اخته)\s*([^\s]+)/);
     if (ageGenderBreedMatch) {
       horseData.age = parseInt(ageGenderBreedMatch[1]);
       horseData.gender = ageGenderBreedMatch[2];
       horseData.breed = ageGenderBreedMatch[3];
+    } else {
+      // تلاش با ارقام فارسی
+      const ageMatchFa = plainText.match(/([۰-۹0-9]+)\s*ساله/);
+      if (ageMatchFa) {
+        const ageStr = ageMatchFa[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+        horseData.age = parseInt(ageStr);
+      }
+      const genderMatchFa = plainText.match(/(نریان|مادیان|اخته)/);
+      if (genderMatchFa) horseData.gender = genderMatchFa[1];
     }
 
     // === سیلمی ===
     const sireMatch = plainText.match(/سیلمی\s+([^\s]+)/);
     if (sireMatch) horseData.sire = sireMatch[1].trim();
 
-    // === ریتینگ‌ها ===
-    // از متن ساده
+    // === ریتینگ‌ها (از plainText با ارقام فارسی) ===
     const ratingPatterns = [
-      { key: "1200m", regex: /ریتینگ\s*۱۲۰۰\s*متر\s+(\d+)/ },
+      { key: "1200m", regex: /ریتینگ\s*[۱1]۲۰۰\s*متر\s+(\d+)/ },
       { key: "distance", regex: /ریتینگ\s*مسافت\s+(\d+)/ },
-      { key: "1000m", regex: /ریتینگ\s*۱۰۰۰\s*متر\s+(\d+)/ }
+      { key: "1000m", regex: /ریتینگ\s*[۱1]۰۰۰\s*متر\s+(\d+)/ }
     ];
     for (const { key, regex } of ratingPatterns) {
       const m = plainText.match(regex);
       if (m) horseData.ratings[key] = parseInt(m[1]);
     }
 
-    // === آمار ===
+    // === آمار (از plainText) ===
     const statsPatterns = {
       starts: /تعداد استارت\s+(\d+)/,
       first: /مقام اول\s+(\d+)/,
