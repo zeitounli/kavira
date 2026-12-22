@@ -33,6 +33,12 @@ export default {
       return await handleAsbRacecards(env, cors);
     }
 
+    // === مسیر جدید: تحلیل RSC صفحه‌ی اسب برای پیدا کردن API واقعی ===
+    if (path.startsWith("/asb/horse-rsc/")) {
+      const horseId = path.split("/asb/horse-rsc/")[1];
+      return await handleAsbHorseRsc(horseId, env, cors);
+    }
+
     if (path.startsWith("/asb/horse-raw/")) {
       const horseId = path.split("/asb/horse-raw/")[1];
       return await handleAsbHorseRaw(horseId, env, cors);
@@ -531,6 +537,83 @@ async function handleAsbRacecards(env, cors) {
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+}
+
+// --- تحلیل RSC صفحه‌ی اسب برای پیدا کردن API واقعی ---
+async function handleAsbHorseRsc(horseId, env, cors) {
+  const results = { horseId, foundUrls: [], foundApiPaths: [], foundFetchCalls: [], rscChunks: 0, rscSize: 0, samples: [] };
+  try {
+    const pageRes = await fetch(`https://asbdavani.app/performance/horses/${horseId}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8"
+      }
+    });
+    const html = await pageRes.text();
+    results.htmlSize = html.length;
+    results.pageStatus = pageRes.status;
+
+    // استخراج RSC chunks
+    const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+    const rscChunks = [];
+    let m;
+    while ((m = rscRegex.exec(html)) !== null) {
+      let chunk = m[1];
+      try { chunk = JSON.parse('"' + chunk + '"'); } catch (e) {}
+      rscChunks.push(chunk);
+    }
+    const fullRsc = rscChunks.join("\n");
+    results.rscChunks = rscChunks.length;
+    results.rscSize = fullRsc.length;
+
+    // جستجوی URLها
+    const allText = html + "\n" + fullRsc;
+    const urlRegex = /https?:\/\/[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}[^\s"'<>\\]*/g;
+    results.foundUrls = [...new Set((allText.match(urlRegex) || []))].slice(0, 100);
+
+    // جستجوی مسیرهای API
+    const pathRegex = /["'](\/(?:api|graphql|v1|v2|v3|rest|data)[^"']*)["']/g;
+    results.foundApiPaths = [...new Set((allText.match(pathRegex) || []))].slice(0, 100);
+
+    // جستجوی fetch/axios
+    const fetchRegex = /(?:fetch|axios|\.get|\.post)\s*\([^\n]{0,300}/g;
+    results.foundFetchCalls = (allText.match(fetchRegex) || []).slice(0, 50);
+
+    // جستجوی دامنه‌های مشکوک
+    const hostRegex = /["'](https?:\/\/[a-zA-Z0-9.-]+\.(?:app|com|org|net|ir))["']/g;
+    results.foundHosts = [...new Set((allText.match(hostRegex) || []).map(m => m.replace(/["']/g, "")))].slice(0, 50);
+
+    // نمونه‌های chunkهای حاوی "api" یا "fetch"
+    results.samples = rscChunks
+      .filter(c => /api|fetch|axios|http/i.test(c))
+      .slice(0, 5)
+      .map(c => c.substring(0, 500));
+
+    // جستجوی GraphQL و REST
+    results.hasGraphQL = /graphql/i.test(allText);
+    results.hasRestApi = /\/api\//i.test(allText);
+
+    // جستجوی کلمات کلیدی API
+    results.apiKeywords = {
+      hasApi: /api/i.test(allText),
+      hasGraphql: /graphql/i.test(allText),
+      hasFetch: /fetch/i.test(allText),
+      hasAxios: /axios/i.test(allText),
+      hasWebsocket: /websocket|wss?:/i.test(allText)
+    };
+
+    // نمونه‌ی ۱۰۰۰ کاراکتر اول RSC برای دیباگ
+    results.rscPreview = fullRsc.substring(0, 1000);
+
+  } catch (e) {
+    results.error = e.message;
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
 }
 
 // --- تابع کمکی: پیدا کردن براکت بسته‌ی متناظر ---
