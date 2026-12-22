@@ -25,6 +25,10 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
 
+    if (path === "/asb-test") {
+      return await handleAsbTest(env, cors);
+    }
+
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
@@ -298,4 +302,38 @@ async function handleHistoryPost(request, env, cors) {
       status: 500, headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+}
+
+// --- تست API اسب‌دوانی ---
+async function handleAsbTest(env, cors) {
+  const endpoints = [
+    "https://asbdavani.app/api/races",
+    "https://asbdavani.app/api/racecards",
+    "https://asbdavani.app/api/horses",
+    "https://asbdavani.app/api/v1/races",
+    "https://asbdavani.app/api/performance/horses/cm9zvqgg5029do401lxoa0k07",
+    "https://asbdavani.app/api/horses/cm9zvqgg5029do401lxoa0k07"
+  ];
+  const results = [];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; KaviraBot/1.0)",
+          "Accept": "application/json, text/html"
+        }
+      });
+      const text = await res.text();
+      let preview = text.substring(0, 300);
+      let isJson = false;
+      try { JSON.parse(text); isJson = true; } catch (e) {}
+      results.push({ url, status: res.status, isJson, preview });
+    } catch (e) {
+      results.push({ url, status: 0, error: e.message });
+    }
+  }
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json" }
+  });
 }
