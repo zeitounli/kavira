@@ -318,7 +318,7 @@ async function handleHistoryPost(request, env, cors) {
   }
 }
 
-// --- تست API اسب‌دوانی (نسخه‌ی ۳: تحلیل RSC و استخراج endpoint واقعی) ---
+// --- تست API اسب‌دوانی (نسخه‌ی ۴: تحلیل عمیق RSC) ---
 async function handleAsbTest(env, cors) {
   const results = {};
   try {
@@ -333,46 +333,71 @@ async function handleAsbTest(env, cors) {
     results.pageStatus = pageRes.status;
     results.htmlSize = html.length;
 
-    // 1) پیدا کردن همه‌ی self.__next_f.push ها
+    // استخراج همه‌ی RSC chunks و unescape
     const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
     const rscChunks = [];
     let m;
     while ((m = rscRegex.exec(html)) !== null) {
-      rscChunks.push(m[1]);
+      let chunk = m[1];
+      try {
+        chunk = JSON.parse('"' + chunk + '"');
+      } catch (e) {}
+      rscChunks.push(chunk);
     }
+    const fullRsc = rscChunks.join("\n");
     results.rscChunkCount = rscChunks.length;
-    results.rscTotalSize = rscChunks.join("").length;
+    results.rscTotalSize = fullRsc.length;
 
-    // 2) جستجوی URLهای API در کل HTML و RSC
-    const allText = html + "\n" + rscChunks.join("\n");
-    const urlRegex = /https?:\/\/[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}[^\s"'<>\\]*/g;
-    const foundUrls = [...new Set((allText.match(urlRegex) || []))];
-    results.foundUrls = foundUrls.slice(0, 50);
+    // 1) شناسه‌های احتمالی (id)
+    const idRegex = /"id"\s*:\s*"([a-z0-9]{15,30})"/g;
+    const ids = [];
+    let im;
+    while ((im = idRegex.exec(fullRsc)) !== null) {
+      ids.push(im[1]);
+    }
+    results.foundIds = [...new Set(ids)].slice(0, 30);
 
-    // 3) جستجوی مسیرهای نسبی API
-    const pathRegex = /["'](\/(?:api|graphql|v1|v2|races|racecards|horses)[^"']*)["']/g;
-    const foundPaths = [...new Set((allText.match(pathRegex) || []))];
-    results.foundApiPaths = foundPaths.slice(0, 50);
+    // 2) بافتار کلمه‌ی horse
+    const horseContexts = [];
+    const horseCtxRegex = /.{0,80}horse.{0,80}/gi;
+    let hc;
+    while ((hc = horseCtxRegex.exec(fullRsc)) !== null && horseContexts.length < 30) {
+      horseContexts.push(hc[0]);
+    }
+    results.horseContexts = horseContexts;
 
-    // 4) جستجوی دامنه‌های مشکوک به API
-    const kwRegex = /(?:api|backend|server|graphql)[a-zA-Z0-9._-]*\.[a-z]{2,}/gi;
-    results.foundApiHosts = [...new Set((allText.match(kwRegex) || []))].slice(0, 30);
+    // 3) بافتار کلمه‌ی race
+    const raceContexts = [];
+    const raceCtxRegex = /.{0,80}race.{0,80}/gi;
+    let rc;
+    while ((rc = raceCtxRegex.exec(fullRsc)) !== null && raceContexts.length < 30) {
+      raceContexts.push(rc[0]);
+    }
+    results.raceContexts = raceContexts;
 
-    // 5) جستجوی fetch / axios
-    const fetchRegex = /(?:fetch|axios)[^\n]{0,200}/g;
-    results.foundFetchCalls = (allText.match(fetchRegex) || []).slice(0, 20);
+    // 4) متن‌های فارسی
+    const persianRegex = /[\u0600-\u06FF]{3,}/g;
+    const persianTexts = [...new Set((fullRsc.match(persianRegex) || []))].slice(0, 50);
+    results.persianTexts = persianTexts;
 
-    // 6) بررسی وجود کلیدواژه‌های مسابقه در HTML/RSC
-    results.hasRaceKeywords = {
-      race: /race/i.test(allText),
-      horse: /horse/i.test(allText),
-      racecard: /racecard/i.test(allText),
-      اسب: /اسب/.test(allText),
-      مسابقه: /مسابقه/.test(allText)
-    };
+    // 5) chunkهایی که حاوی horse هستند
+    results.horseChunks = rscChunks
+      .filter(c => /horse/i.test(c))
+      .slice(0, 5)
+      .map(c => c.substring(0, 500));
 
-    // 7) نمونه‌ی ۲۰۰۰ کاراکتر اول RSC
-    results.rscPreview = rscChunks.join("").substring(0, 2000);
+    // 6) لینک‌های performance/horses
+    const perfRegex = /performance\/horses[^"'\\\s]*/g;
+    results.foundPerformanceLinks = [...new Set((fullRsc.match(perfRegex) || []))].slice(0, 30);
+
+    // 7) انتهای RSC (جایی که داده‌های اصلی تزریق می‌شوند)
+    results.rscTail = fullRsc.substring(Math.max(0, fullRsc.length - 3000));
+
+    // 8) نمونه‌ی chunkهایی که حاوی "اسب" هستند
+    results.persianChunks = rscChunks
+      .filter(c => /اسب/.test(c))
+      .slice(0, 3)
+      .map(c => c.substring(0, 600));
 
   } catch (e) {
     results.error = e.message;
