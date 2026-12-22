@@ -29,24 +29,26 @@ export default {
       return await handleAsbTest(env, cors);
     }
 
-    // === مسیر جدید: تست GraphQL ===
     if (path === "/asb/graphql-test") {
       return await handleAsbGraphqlTest(env, cors);
     }
 
-    // === مسیر جدید: کشف ساختار GraphQL ===
     if (path === "/asb/graphql-query") {
       return await handleAsbGraphqlQuery(env, cors);
     }
 
-    // === مسیر جدید: کشف عمیق‌تر GraphQL با raceId های واقعی ===
     if (path === "/asb/graphql-discover") {
       return await handleAsbGraphqlDiscover(env, cors);
     }
 
-    // === مسیر جدید: تحلیل JS Chunks ===
     if (path === "/asb/js-chunks") {
       return await handleAsbJsChunks(env, cors);
+    }
+
+    // === مسیر جدید: تست آرشیو RSC ===
+    if (path.startsWith("/asb/archive-test/")) {
+      const date = path.split("/asb/archive-test/")[1];
+      return await handleAsbArchiveRsc(env, cors, date);
     }
 
     if (path === "/asb/racecards") {
@@ -590,7 +592,7 @@ async function handleAsbGraphqlQuery(env, cors) {
   });
 }
 
-// --- کشف عمیق‌تر GraphQL با raceId های واقعی ---
+// --- کشف عمیق‌تر GraphQL ---
 async function handleAsbGraphqlDiscover(env, cors) {
   const results = { tests: [] };
 
@@ -689,6 +691,72 @@ async function handleAsbGraphqlDiscover(env, cors) {
     status: 200,
     headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
   });
+}
+
+// --- تست آرشیو RSC برای تاریخ مشخص ---
+async function handleAsbArchiveRsc(env, cors, date) {
+  try {
+    const urls = [
+      `https://asbdavani.app/racecards?date=${date}`,
+      `https://asbdavani.app/racecards/${date}`,
+      `https://asbdavani.app/racecards?day=${date}`,
+      `https://asbdavani.app/archive/${date}`
+    ];
+
+    const results = { date, attempts: [] };
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml",
+            "Accept-Language": "fa-IR,fa;q=0.9"
+          }
+        });
+
+        const html = await res.text();
+        const rscRegex = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+        const rscChunks = [];
+        let m;
+        while ((m = rscRegex.exec(html)) !== null) {
+          let chunk = m[1];
+          try { chunk = JSON.parse('"' + chunk + '"'); } catch (e) {}
+          rscChunks.push(chunk);
+        }
+        const fullRsc = rscChunks.join("\n");
+
+        const hasRaceHorses = /"raceHorses"\s*:/.test(fullRsc);
+        const horseCount = (fullRsc.match(/"horseId"\s*:/g) || []).length;
+        const raceCount = (fullRsc.match(/"raceName"\s*:/g) || []).length;
+        const dateMatches = fullRsc.match(/20\d{2}-\d{2}-\d{2}/g) || [];
+
+        results.attempts.push({
+          url,
+          status: res.status,
+          htmlSize: html.length,
+          rscSize: fullRsc.length,
+          hasRaceHorses,
+          horseCount,
+          raceCount,
+          dateMatches: [...new Set(dateMatches)].slice(0, 10),
+          preview: fullRsc.substring(0, 300)
+        });
+      } catch (e) {
+        results.attempts.push({ url, error: e.message });
+      }
+    }
+
+    return new Response(JSON.stringify(results, null, 2), {
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500,
+      headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
 }
 
 // --- استخراج لیست مسابقات و اسب‌ها از RSC ---
