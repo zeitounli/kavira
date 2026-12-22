@@ -41,11 +41,15 @@ export default {
       return await handleAsbGraphqlDiscover(env, cors);
     }
 
+    // === مسیر جدید: تست raceCardWeeks با آرگومان‌های مختلف ===
+    if (path === "/asb/graphql-weeks") {
+      return await handleAsbGraphqlWeeks(env, cors);
+    }
+
     if (path === "/asb/js-chunks") {
       return await handleAsbJsChunks(env, cors);
     }
 
-    // === مسیر جدید: تست آرشیو RSC ===
     if (path.startsWith("/asb/archive-test/")) {
       const date = path.split("/asb/archive-test/")[1];
       return await handleAsbArchiveRsc(env, cors, date);
@@ -684,6 +688,69 @@ async function handleAsbGraphqlDiscover(env, cors) {
         query: test.query,
         error: e.message
       });
+    }
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
+}
+
+// --- تست آرگومان‌های مختلف raceCardWeeks ---
+async function handleAsbGraphqlWeeks(env, cors) {
+  const results = { tests: [] };
+
+  const argVariants = [
+    { name: "no_args", query: `{ raceCardWeeks { id name weekNumber } }` },
+    { name: "year_1403", query: `{ raceCardWeeks(year: 1403) { id name weekNumber } }` },
+    { name: "year_1404", query: `{ raceCardWeeks(year: 1404) { id name weekNumber } }` },
+    { name: "year_1405", query: `{ raceCardWeeks(year: 1405) { id name weekNumber } }` },
+    { name: "season_FALL", query: `{ raceCardWeeks(season: "FALL") { id name weekNumber } }` },
+    { name: "season_SPRING", query: `{ raceCardWeeks(season: "SPRING") { id name weekNumber } }` },
+    { name: "season_SUMMER", query: `{ raceCardWeeks(season: "SUMMER") { id name weekNumber } }` },
+    { name: "location_1", query: `{ raceCardWeeks(locationId: "1") { id name weekNumber } }` },
+    { name: "locationIds_1_2", query: `{ raceCardWeeks(locationIds: ["1","2"]) { id name weekNumber } }` },
+    { name: "limit_10", query: `{ raceCardWeeks(limit: 10) { id name weekNumber } }` },
+    { name: "take_10", query: `{ raceCardWeeks(take: 10) { id name weekNumber } }` },
+    { name: "page_1", query: `{ raceCardWeeks(page: 1) { id name weekNumber } }` },
+    { name: "weekNumber_5", query: `{ raceCardWeeks(weekNumber: 5) { id name } }` },
+    { name: "date_1405", query: `{ raceCardWeeks(date: "1405-01-01") { id name } }` },
+    { name: "date_2026", query: `{ raceCardWeeks(date: "2026-12-20") { id name } }` },
+    { name: "past_true", query: `{ raceCardWeeks(past: true) { id name weekNumber } }` },
+    { name: "archive_true", query: `{ raceCardWeeks(archive: true) { id name weekNumber } }` },
+    { name: "status_ARCHIVED", query: `{ raceCardWeeks(status: ARCHIVED) { id name } }` },
+    { name: "status_FINISHED", query: `{ raceCardWeeks(status: FINISHED) { id name } }` }
+  ];
+
+  for (const test of argVariants) {
+    try {
+      const res = await fetch("https://asbdavani.app/api/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          "Accept": "application/json",
+          "Origin": "https://asbdavani.app",
+          "Referer": "https://asbdavani.app/racecards"
+        },
+        body: JSON.stringify({ query: test.query })
+      });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (e) {}
+
+      results.tests.push({
+        name: test.name,
+        query: test.query,
+        status: res.status,
+        hasData: parsed?.data ? Object.keys(parsed.data).length > 0 : false,
+        hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
+        errorMessages: parsed?.errors?.map(e => e.message) || [],
+        dataPreview: parsed?.data ? JSON.stringify(parsed.data).substring(0, 500) : null
+      });
+    } catch (e) {
+      results.tests.push({ name: test.name, query: test.query, error: e.message });
     }
   }
 
