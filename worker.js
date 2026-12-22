@@ -39,6 +39,11 @@ export default {
       return await handleAsbGraphqlQuery(env, cors);
     }
 
+    // === مسیر جدید: کشف عمیق‌تر GraphQL با raceId های واقعی ===
+    if (path === "/asb/graphql-discover") {
+      return await handleAsbGraphqlDiscover(env, cors);
+    }
+
     // === مسیر جدید: تحلیل JS Chunks ===
     if (path === "/asb/js-chunks") {
       return await handleAsbJsChunks(env, cors);
@@ -569,6 +574,107 @@ async function handleAsbGraphqlQuery(env, cors) {
         hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
         errorMessages: parsed?.errors?.map(e => e.message) || [],
         preview: text.substring(0, 500)
+      });
+    } catch (e) {
+      results.tests.push({
+        name: test.name,
+        query: test.query,
+        error: e.message
+      });
+    }
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
+}
+
+// --- کشف عمیق‌تر GraphQL با raceId های واقعی ---
+async function handleAsbGraphqlDiscover(env, cors) {
+  const results = { tests: [] };
+
+  const raceIds = [
+    "cmxw2k11j000vnix0383blyi1",
+    "cmxxj9v3000sddxdb3d5ncxxv",
+    "cmwhra4u9035rb2ud7iecsi5k",
+    "cmxxjdymf00sqdxdb7gakmhh9",
+    "cmxxjdfqf00rdtm8i3wd94ubs",
+    "cmxy4v84t00x4l277tls8fqd4"
+  ];
+  const firstRaceId = raceIds[0];
+
+  const tests = [
+    { name: "raceCardInfo_real_id", query: `{ raceCardInfo(raceId: "${firstRaceId}") { __typename } }` },
+    { name: "raceCardInfo_real_id_fields", query: `{ raceCardInfo(raceId: "${firstRaceId}") { id name round } }` },
+    { name: "raceCardInfo_real_id_all", query: `{ raceCardInfo(raceId: "${firstRaceId}") { id name round horses { id } } }` },
+
+    { name: "raceInfo_minimal", query: `{ raceInfo { __typename } }` },
+    { name: "raceInfo_with_id", query: `{ raceInfo(raceId: "${firstRaceId}") { __typename } }` },
+    { name: "raceInfo_id_field", query: `{ raceInfo(raceId: "${firstRaceId}") { id } }` },
+    { name: "raceInfo_name", query: `{ raceInfo(raceId: "${firstRaceId}") { name } }` },
+    { name: "raceInfo_round", query: `{ raceInfo(raceId: "${firstRaceId}") { round } }` },
+    { name: "raceInfo_raceHorses", query: `{ raceInfo(raceId: "${firstRaceId}") { raceHorses { __typename } } }` },
+    { name: "raceInfo_horses", query: `{ raceInfo(raceId: "${firstRaceId}") { horses { __typename } } }` },
+
+    { name: "weeks_minimal", query: `{ weeks { __typename } }` },
+    { name: "weeks_id", query: `{ weeks { id } }` },
+    { name: "weeks_name", query: `{ weeks { name } }` },
+    { name: "weeks_all", query: `{ weeks { id name } }` },
+
+    { name: "weekRaces_minimal", query: `{ weekRaces { __typename } }` },
+    { name: "weekRaces_id", query: `{ weekRaces { id } }` },
+    { name: "weekRaces_raceId", query: `{ weekRaces { raceId } }` },
+    { name: "weekRaces_all", query: `{ weekRaces { id raceId } }` },
+
+    { name: "raceCardWeeks_raceId", query: `{ raceCardWeeks(raceId: "${firstRaceId}") { __typename } }` },
+    { name: "raceCardWeeks_raceId_fields", query: `{ raceCardWeeks(raceId: "${firstRaceId}") { id } }` },
+    { name: "raceCardWeeks_no_arg_id", query: `{ raceCardWeeks { id } }` },
+    { name: "raceCardWeeks_no_arg_name", query: `{ raceCardWeeks { name } }` },
+    { name: "raceCardWeeks_no_arg_all", query: `{ raceCardWeeks { id name year } }` },
+    { name: "raceCardWeeks_no_arg_weekNumber", query: `{ raceCardWeeks { id weekNumber } }` },
+    { name: "raceCardWeeks_no_arg_season", query: `{ raceCardWeeks { id season } }` },
+    { name: "raceCardWeeks_no_arg_location", query: `{ raceCardWeeks { id location { name } } }` },
+
+    { name: "weekBarcodes_minimal", query: `{ weekBarcodes { __typename } }` },
+    { name: "weekBarcodes_id", query: `{ weekBarcodes { id } }` },
+
+    { name: "weekCoachHorses_minimal", query: `{ weekCoachHorses { __typename } }` },
+    { name: "weekCoachHorses_id", query: `{ weekCoachHorses { id } }` },
+
+    { name: "users_minimal", query: `{ users { __typename } }` },
+    { name: "users_id", query: `{ users { id } }` },
+
+    { name: "raceHorses_with_real_horseId", query: `{ raceHorses(horseId: "cm9zvqgg5029do401lxoa0k07") { __typename } }` },
+    { name: "raceHorses_with_real_horseId_data", query: `{ raceHorses(horseId: "cm9zvqgg5029do401lxoa0k07") { page } }` }
+  ];
+
+  for (const test of tests) {
+    try {
+      const res = await fetch("https://asbdavani.app/api/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          "Accept": "application/json",
+          "Origin": "https://asbdavani.app",
+          "Referer": "https://asbdavani.app/racecards"
+        },
+        body: JSON.stringify({ query: test.query })
+      });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (e) {}
+
+      results.tests.push({
+        name: test.name,
+        query: test.query,
+        status: res.status,
+        responseSize: text.length,
+        hasData: parsed?.data ? Object.keys(parsed.data).length > 0 : false,
+        hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
+        errorMessages: parsed?.errors?.map(e => e.message) || [],
+        dataPreview: parsed?.data ? JSON.stringify(parsed.data).substring(0, 400) : null
       });
     } catch (e) {
       results.tests.push({
