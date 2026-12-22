@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>کاویرا — تحلیل حرفه‌ای اسب‌دوانی</title>
 <meta name="theme-color" content="#0f172a">
-<!-- فونت Vazirmatn از CDN -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -171,6 +170,16 @@
   .onboarding-content .step .num { color: #38bdf8; font-weight: bold; }
   .onboarding-content button { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 13px 26px; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 12px; }
 
+  /* نتایج تست آرشیو */
+  .archive-test-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; border: 1px solid rgba(56,189,248,0.3); font-size: 14px; line-height: 1.8; }
+  .archive-test-result .attempt { background: #131c2e; border-radius: 8px; padding: 10px; margin-bottom: 8px; border: 1px solid rgba(71,85,105,0.3); }
+  .archive-test-result .attempt .url { color: #38bdf8; font-family: monospace; font-size: 12px; margin-bottom: 4px; word-break: break-all; }
+  .archive-test-result .attempt .status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 4px; }
+  .archive-test-result .attempt .status.ok { background: rgba(34,197,94,0.2); color: #22c55e; }
+  .archive-test-result .attempt .status.err { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .archive-test-result .attempt .details { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+  .archive-test-result .attempt .success { color: #34d399; font-weight: bold; margin-top: 6px; }
+
   @media print {
     body { background: white; color: black; }
     header, .tabs, .search-box, .compare-bar, .race-ai-btn, .save-btn, .reminder-btn, .btn-analyze, .btn-share, .modal, .toast-container, .onboarding-overlay { display: none !important; }
@@ -278,6 +287,8 @@
       <p class="hint" style="margin-top:0;margin-bottom:10px;">تاریخ را انتخاب کنید تا مسابقات آن روز را ببینید.</p>
       <input id="archive-date" type="date" aria-label="تاریخ آرشیو">
       <button onclick="loadArchive()">بارگذاری آرشیو</button>
+      <button onclick="testArchiveRsc()" style="background: linear-gradient(135deg, #f59e0b, #d97706); margin-top: 8px;">🔍 تست آرشیو (RSC)</button>
+      <p class="hint">اگر آرشیو کار نکرد، روی «تست آرشیو» بزنید تا ببینیم کدام URL کار می‌کند.</p>
       <div id="archive-dates" style="margin-top:10px;"></div>
     </div>
     <div id="archive-result"></div>
@@ -1133,6 +1144,7 @@ function closeComparison() {
   document.getElementById("compare-modal").classList.remove("open");
 }
 
+// === آرشیو ===
 async function loadArchive() {
   const date = document.getElementById("archive-date").value;
   if (!date) return showToast("تاریخ را انتخاب کنید", "error");
@@ -1153,6 +1165,63 @@ async function loadArchive() {
     }
     currentRacesData = data;
     renderArchive(data);
+  } catch (e) {
+    result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  }
+}
+
+// === تست آرشیو RSC ===
+async function testArchiveRsc() {
+  const date = document.getElementById("archive-date").value;
+  if (!date) return showToast("تاریخ را انتخاب کنید", "error");
+
+  const result = document.getElementById("archive-result");
+  result.innerHTML = '<div class="loading">⏳ در حال تست آرشیو (RSC)...</div>';
+
+  try {
+    const res = await fetch(`${WORKER_URL}asb/archive-test/${date}`);
+    if (!res.ok) {
+      result.innerHTML = `<div class="error">خطا در تست آرشیو (کد ${res.status})</div>`;
+      return;
+    }
+    const data = await res.json();
+
+    let html = `
+      <div class="card" style="margin-bottom:12px;">
+        <h3>🔍 نتایج تست آرشیو برای ${date}</h3>
+        <p style="font-size:14px;color:#94a3b8;">تست ۴ URL مختلف برای پیدا کردن آرشیو</p>
+      </div>
+    `;
+
+    if (data.attempts && data.attempts.length > 0) {
+      html += `<div class="archive-test-result">`;
+      data.attempts.forEach(a => {
+        const isOk = a.status === 200;
+        const hasData = a.hasRaceHorses || (a.horseCount > 0) || (a.raceCount > 0);
+        html += `
+          <div class="attempt">
+            <div class="url">${a.url}</div>
+            <div>
+              <span class="status ${isOk ? 'ok' : 'err'}">${isOk ? '✅' : '❌'} ${a.status || 'خطا'}</span>
+              ${a.htmlSize ? `<span style="color:#94a3b8;">HTML: ${a.htmlSize}</span>` : ''}
+              ${a.rscSize ? `<span style="color:#94a3b8;">RSC: ${a.rscSize}</span>` : ''}
+            </div>
+            ${a.hasRaceHorses ? `<div class="success">🎯 raceHorses پیدا شد!</div>` : ''}
+            ${a.horseCount ? `<div style="color:#34d399;">🐎 ${a.horseCount} اسب</div>` : ''}
+            ${a.raceCount ? `<div style="color:#60a5fa;">🏁 ${a.raceCount} مسابقه</div>` : ''}
+            ${a.dateMatches && a.dateMatches.length > 0 ? `<div style="color:#fbbf24;">📅 تاریخ‌های یافت‌شده: ${a.dateMatches.join(", ")}</div>` : ''}
+            ${a.preview ? `<div class="details">${a.preview.substring(0, 200)}...</div>` : ''}
+            ${a.error ? `<div class="details" style="color:#ef4444;">خطا: ${a.error}</div>` : ''}
+          </div>
+        `;
+      });
+      html += `</div>`;
+    } else {
+      html += '<div class="empty-state">نتیجه‌ای برای نمایش وجود ندارد.</div>';
+    }
+
+    result.innerHTML = html;
+
   } catch (e) {
     result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
   }
