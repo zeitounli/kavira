@@ -450,4 +450,370 @@ async function loadRacecards(forceRefresh = false) {
     } catch (e) {}
   }
 
-  result.innerHTML = '<div class="loading">⏳ در حال بارگذاری لیست مسابقات...</div>
+  result.innerHTML = '<div class="loading">⏳ در حال بارگذاری لیست مسابقات...</div>';
+
+  try {
+    const res = await fetch(`${WORKER_URL}asb/racecards`);
+    if (!res.ok) {
+      result.innerHTML = `<div class="error">خطا در دریافت لیست (کد ${res.status})</div>`;
+      return;
+    }
+    const data = await res.json();
+
+    if (!data.races || data.races.length === 0) {
+      result.innerHTML = '<div class="empty-state">هیچ مسابقه‌ای یافت نشد.</div>';
+      return;
+    }
+
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data }));
+    } catch (e) {}
+
+    currentRacesData = data;
+    renderRacecards(data, document.getElementById("search-name").value);
+    checkForNewRaces(data);
+
+  } catch (e) {
+    result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// === بررسی مسابقه‌ی جدید ===
+function checkForNewRaces(data) {
+  try {
+    const seen = JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || "[]");
+    const currentIds = data.races.map(r => r.raceId).filter(Boolean);
+    const newIds = currentIds.filter(id => !seen.includes(id));
+
+    if (newIds.length > 0 && seen.length > 0) {
+      document.getElementById("notif-text").textContent = `${newIds.length} مسابقه‌ی جدید اضافه شد!`;
+      document.getElementById("notif-banner").style.display = "flex";
+      localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(currentIds));
+    } else if (seen.length === 0) {
+      localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(currentIds));
+    }
+  } catch (e) {}
+}
+
+function dismissNotification() {
+  document.getElementById("notif-banner").style.display = "none";
+}
+
+// === محاسبه‌ی امتیاز هوشمند ===
+function calcSmartScore(h) {
+  if (!h.starts || h.starts === 0) return 0;
+  const winRate = h.p1 / h.starts;
+  const top3Rate = (h.p1 + h.p2 + h.p3) / h.starts;
+  const recentBonus = (h.lastRanks || []).slice(0, 3).reduce((sum, r) => sum + (r <= 3 ? (4 - r) : 0), 0) / 10;
+  return (winRate * 0.5 + top3Rate * 0.3 + recentBonus * 0.2) * 100;
+}
+
+// === رندر لیست مسابقات ===
+function renderRacecards(data, searchQuery = "") {
+  const result = document.getElementById("races-result");
+  const filterSex = document.getElementById("filter-sex").value;
+  const filterSort = document.getElementById("filter-sort").value;
+
+  let html = `
+    <div class="card" style="margin-bottom:12px;">
+      <h3>🏁 ${data.racesCount} مسابقه — ${data.count} اسب</h3>
+      <p style="font-size:11px;color:#64748b;">${data.note || ""}</p>
+    </div>
+  `;
+
+  data.races.forEach(race => {
+    const roundNum = race.round || "?";
+    const raceName = race.raceName || "مسابقه";
+    let horses = [...(race.horses || [])];
+
+    if (filterSex) horses = horses.filter(h => h.sex === filterSex);
+    if (searchQuery) horses = horses.filter(h => (h.horseName || "").toLowerCase().includes(searchQuery.toLowerCase()));
+
+    if (filterSort === "winrate") {
+      horses.sort((a, b) => (b.p1 / Math.max(b.starts, 1)) - (a.p1 / Math.max(a.starts, 1)));
+    } else if (filterSort === "starts") {
+      horses.sort((a, b) => (b.starts || 0) - (a.starts || 0));
+    } else if (filterSort === "weight") {
+      horses.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    }
+
+    let smartWinner = null, maxScore = -1;
+    horses.forEach(h => {
+      const s = calcSmartScore(h);
+      if (s > maxScore) { maxScore = s; smartWinner = h; }
+    });
+
+    html += `
+      <div class="race-group" data-race-id="${race.raceId || ''}">
+        <div class="race-header">
+          <div class="race-round">دور ${roundNum}</div>
+          <div class="race-name">${raceName}</div>
+          <div class="race-count">${horses.length} اسب</div>
+          <button class="race-ai-btn" onclick="predictRaceWinner('${race.raceId || ''}', ${roundNum})">🤖 پیش‌بینی برنده</button>
+        </div>
+        <div id="race-ai-${race.raceId || roundNum}" class="race-ai-result" style="display:none;"></div>
+    `;
+
+    horses.forEach(h => {
+      const sexLabel = h.sex === "MALE" ? "نریان" : h.sex === "FEMALE" ? "مادیان" : h.sex || "—";
+      const sexClass = h.sex === "MALE" ? "sex-MALE" : h.sex === "FEMALE" ? "sex-FEMALE" : "";
+      const winRate = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(0) : "0";
+      const lastRanks = (h.lastRanks || []).slice(0, 6);
+      const isSelected = selectedHorseIds.has(h.horseId);
+      const isSmart = smartWinner && smartWinner.horseId === h.horseId && h.starts > 0;
+
+      const maxRank = Math.max(...lastRanks, 10);
+      const bars = lastRanks.map(r => {
+        const height = Math.max(4, ((maxRank - r + 1) / maxRank) * 26);
+        let cls = "";
+        if (r === 1) cls = "p1";
+        else if (r === 2) cls = "p2";
+        else if (r === 3) cls = "p3";
+        return `<div class="bar ${cls}" style="height:${height}px;" title="مقام ${r}"></div>`;
+      }).join("");
+
+      html += `
+        <div class="horse-row ${isSelected ? 'selected' : ''}" onclick="toggleSelect('${h.horseId}', event)">
+          ${isSmart ? '<div class="smart-badge">🏆 انتخاب هوشمند</div>' : ''}
+          <div class="row-top">
+            <div class="h-name">🐎 ${h.horseName || "نامشخص"}</div>
+            <div class="h-weight">وزن: ${h.weight || "—"}</div>
+          </div>
+          <div class="row-stats">
+            <span class="${sexClass}">${sexLabel}</span>
+            <span>استارت: ${h.starts || 0}</span>
+            <span style="color:#34d399;">اول: ${h.p1 || 0}</span>
+            <span style="color:#60a5fa;">دوم: ${h.p2 || 0}</span>
+            <span style="color:#fbbf24;">سوم: ${h.p3 || 0}</span>
+            <span>برد: ${winRate}%</span>
+          </div>
+          ${lastRanks.length > 0 ? `<div class="mini-chart">${bars}</div>` : ''}
+          <div class="last-ranks">نتایج اخیر: <b>${lastRanks.join(" - ") || "—"}</b>${h.fatherName ? ` — سیلمی: ${h.fatherName}` : ""}</div>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+  });
+
+  result.innerHTML = html;
+  updateCompareBar();
+}
+
+// === فیلتر نام ===
+function filterByName() {
+  const q = document.getElementById("search-name").value;
+  if (currentRacesData) renderRacecards(currentRacesData, q);
+}
+
+// === پیش‌بینی برنده‌ی دور با AI ===
+async function predictRaceWinner(raceId, roundNum) {
+  if (!currentRacesData) return;
+  const race = currentRacesData.races.find(r => r.raceId === raceId) || currentRacesData.races.find(r => r.round === roundNum);
+  if (!race) return;
+
+  const resultDiv = document.getElementById(`race-ai-${raceId || roundNum}`);
+  resultDiv.style.display = "block";
+  resultDiv.innerHTML = "⏳ در حال پیش‌بینی برنده‌ی این دور با هوش مصنوعی...";
+
+  const horsesText = race.horses.map((h, i) => {
+    const wr = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(1) : "0";
+    return `${i + 1}. ${h.horseName} (وزن ${h.weight}، ${h.sex === "MALE" ? "نریان" : "مادیان"}، ${h.starts} استارت، ${h.p1} اول، ${h.p2} دوم، ${h.p3} سوم، درصد برد ${wr}%) — نتایج اخیر: ${(h.lastRanks || []).slice(0, 5).join("-")}`;
+  }).join("\n");
+
+  const prompt = `یک مسابقه‌ی اسب‌دوانی در دور ${roundNum} با کلاس ${race.raceName} داریم. لیست اسب‌ها:
+
+${horsesText}
+
+لطفاً بر اساس آمار و نتایج اخیر:
+1. سه اسب برتر را انتخاب کن
+2. برنده‌ی احتمالی را با درصد شانس مشخص کن
+3. توضیح بده چرا این اسب‌ها برتر هستند
+
+پاسخ را به فارسی و خلاصه بنویس.`;
+
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: prompt, knowledge: [], model: "openai/gpt-oss-120b" })
+    });
+    const result = await res.json();
+    if (result.answer) {
+      resultDiv.innerHTML = `🏆 پیش‌بینی هوش مصنوعی:\n\n${result.answer}`;
+      saveAnalysis({ type: "race", raceId, raceName: race.raceName, round: roundNum, answer: result.answer, timestamp: Date.now() });
+    } else {
+      resultDiv.innerHTML = `<span style="color:#ef4444;">خطا در تحلیل: ${JSON.stringify(result.error || result)}</span>`;
+    }
+  } catch (e) {
+    resultDiv.innerHTML = `<span style="color:#ef4444;">خطای شبکه: ${e.message}</span>`;
+  }
+}
+
+// === انتخاب برای مقایسه ===
+function toggleSelect(horseId, event) {
+  if (selectedHorseIds.has(horseId)) {
+    selectedHorseIds.delete(horseId);
+  } else {
+    if (selectedHorseIds.size >= 4) return alert("حداکثر ۴ اسب برای مقایسه");
+    selectedHorseIds.add(horseId);
+  }
+  if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  // اسکرول به نوار مقایسه
+  setTimeout(() => {
+    const bar = document.getElementById("compare-bar");
+    if (bar && bar.style.display !== "none") {
+      bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, 100);
+}
+
+// === به‌روزرسانی نوار مقایسه ===
+function updateCompareBar() {
+  const bar = document.getElementById("compare-bar");
+  const count = document.getElementById("compare-count");
+  const btn = document.getElementById("compare-btn");
+  const tab = document.getElementById("tab-races").classList.contains("active");
+
+  count.textContent = selectedHorseIds.size;
+  btn.disabled = selectedHorseIds.size < 2;
+  bar.style.display = (tab && selectedHorseIds.size > 0) ? "flex" : "none";
+}
+
+function clearSelection() {
+  selectedHorseIds.clear();
+  if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  updateCompareBar();
+}
+
+// === نمایش مودال مقایسه ===
+function showComparison() {
+  if (!currentRacesData || selectedHorseIds.size < 2) return;
+
+  const selectedHorses = [];
+  currentRacesData.races.forEach(race => {
+    (race.horses || []).forEach(h => {
+      if (selectedHorseIds.has(h.horseId) && !selectedHorses.find(x => x.horseId === h.horseId)) {
+        selectedHorses.push(h);
+      }
+    });
+  });
+
+  const grid = document.getElementById("compare-grid");
+  let html = "";
+
+  selectedHorses.forEach(h => {
+    const winRate = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(1) : "0.0";
+    const top3Rate = h.starts > 0 ? (((h.p1 + h.p2 + h.p3) / h.starts) * 100).toFixed(1) : "0.0";
+    const score = calcSmartScore(h).toFixed(1);
+
+    html += `
+      <div class="compare-card">
+        <h4>🐎 ${h.horseName || "نامشخص"}</h4>
+        <div class="stat-row"><span class="label">جنسیت</span><span class="val">${h.sex === "MALE" ? "نریان" : "مادیان"}</span></div>
+        <div class="stat-row"><span class="label">وزن</span><span class="val">${h.weight || "—"}</span></div>
+        <div class="stat-row"><span class="label">استارت</span><span class="val">${h.starts || 0}</span></div>
+        <div class="stat-row"><span class="label">اول / دوم / سوم</span><span class="val">${h.p1 || 0} / ${h.p2 || 0} / ${h.p3 || 0}</span></div>
+        <div class="stat-row"><span class="label">درصد برد</span><span class="val" style="color:#34d399;">${winRate}%</span></div>
+        <div class="stat-row"><span class="label">درصد Top3</span><span class="val">${top3Rate}%</span></div>
+        <div class="stat-row"><span class="label">نتایج اخیر</span><span class="val">${(h.lastRanks || []).slice(0, 6).join(" - ") || "—"}</span></div>
+        <div class="stat-row"><span class="label">سیلمی</span><span class="val">${h.fatherName || "—"}</span></div>
+        <div class="stat-row" style="border:none;margin-top:8px;"><span class="label">امتیاز هوشمند</span><span class="val" style="color:#f59e0b;font-size:14px;">${score}</span></div>
+      </div>
+    `;
+  });
+
+  grid.innerHTML = html;
+  document.getElementById("compare-modal").classList.add("open");
+}
+
+function closeComparison() {
+  document.getElementById("compare-modal").classList.remove("open");
+}
+
+// === آرشیو مسابقات ===
+async function loadArchive() {
+  const date = document.getElementById("archive-date").value;
+  if (!date) return alert("تاریخ را انتخاب کنید");
+
+  const result = document.getElementById("archive-result");
+  result.innerHTML = '<div class="loading">⏳ در حال بارگذاری آرشیو...</div>';
+
+  try {
+    const res = await fetch(`${WORKER_URL}asb/racecards?date=${date}`);
+    if (!res.ok) {
+      result.innerHTML = `<div class="error">خطا در دریافت آرشیو (کد ${res.status}). ممکن است آرشیو تاریخ انتخابی وجود نداشته باشد.</div>`;
+      return;
+    }
+    const data = await res.json();
+    if (!data.races || data.races.length === 0) {
+      result.innerHTML = '<div class="empty-state">هیچ مسابقه‌ای برای این تاریخ یافت نشد.</div>';
+      return;
+    }
+    currentRacesData = data;
+    renderArchive(data);
+  } catch (e) {
+    result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  }
+}
+
+function renderArchive(data) {
+  const result = document.getElementById("archive-result");
+  let html = `
+    <div class="card" style="margin-bottom:12px;">
+      <h3>📅 آرشیو: ${data.racesCount || data.races.length} مسابقه — ${data.count || 0} اسب</h3>
+    </div>
+  `;
+
+  data.races.forEach(race => {
+    html += `
+      <div class="race-group">
+        <div class="race-header">
+          <div class="race-round">دور ${race.round || "?"}</div>
+          <div class="race-name">${race.raceName || "مسابقه"}</div>
+          <div class="race-count">${(race.horses || []).length} اسب</div>
+        </div>
+    `;
+    (race.horses || []).forEach(h => {
+      html += `
+        <div class="horse-row" onclick="loadHorse('${h.horseId}')">
+          <div class="row-top">
+            <div class="h-name">🐎 ${h.horseName || "نامشخص"}</div>
+            <div class="h-weight">وزن: ${h.weight || "—"}</div>
+          </div>
+          <div class="row-stats">
+            <span>استارت: ${h.starts || 0}</span>
+            <span style="color:#34d399;">اول: ${h.p1 || 0}</span>
+            <span style="color:#60a5fa;">دوم: ${h.p2 || 0}</span>
+            <span style="color:#fbbf24;">سوم: ${h.p3 || 0}</span>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  });
+
+  result.innerHTML = html;
+}
+
+// === راه‌اندازی اولیه ===
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("filter-sex").addEventListener("change", () => {
+    if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  });
+  document.getElementById("filter-sort").addEventListener("change", () => {
+    if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
+  });
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("horse")) {
+    loadHorse(params.get("horse"));
+  } else {
+    loadHorse();
+  }
+});
+</script>
+</body>
+</html>
