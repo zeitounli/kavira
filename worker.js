@@ -29,6 +29,11 @@ export default {
       return await handleAsbTest(env, cors);
     }
 
+    // === مسیر جدید: لیست مسابقات (racecards) ===
+    if (path === "/asb/racecards") {
+      return await handleAsbRacecards(env, cors);
+    }
+
     if (path.startsWith("/asb/horse-raw/")) {
       const horseId = path.split("/asb/horse-raw/")[1];
       return await handleAsbHorseRaw(horseId, env, cors);
@@ -348,6 +353,132 @@ async function handleAsbTest(env, cors) {
   });
 }
 
+// --- استخراج لیست مسابقات (racecards) ---
+async function handleAsbRacecards(env, cors) {
+  try {
+    // تلاش برای دریافت HTML صفحه‌ی racecards
+    const res = await fetch("https://asbdavani.app/racecards", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8"
+      }
+    });
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({
+        error: "خطا در دریافت صفحه‌ی racecards",
+        status: res.status
+      }), {
+        status: res.status,
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+
+    const html = await res.text();
+    const horses = [];
+    const seen = new Set();
+
+    // 1) استخراج لینک‌های مستقیم اسب: /performance/horses/{id}
+    const horseRegex = /\/performance\/horses\/([a-zA-Z0-9]+)/g;
+    let match;
+    while ((match = horseRegex.exec(html)) !== null) {
+      const id = match[1];
+      if (!seen.has(id)) {
+        seen.add(id);
+        horses.push({
+          horseId: id,
+          horseName: "",
+          allText: ""
+        });
+      }
+    }
+
+    // 2) اگر لینک مستقیم پیدا نشد، تلاش برای استخراج از JSON درون صفحه (__NEXT_DATA__ و مشابه)
+    if (horses.length === 0) {
+      const jsonMatches = [
+        /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
+        /<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/
+      ];
+      for (const re of jsonMatches) {
+        const jm = html.match(re);
+        if (jm) {
+          try {
+            const jsonData = JSON.parse(jm[1]);
+            const found = extractHorsesFromJson(jsonData, seen);
+            if (found.length > 0) {
+              horses.push(...found);
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+    }
+
+    // 3) اگر باز هم چیزی پیدا نشد، تلاش برای استخراج نام اسب‌ها از HTML به صورت عمومی
+    if (horses.length === 0) {
+      // جستجوی الگوهای احتمالی نام اسب (مثلاً data-horse-id)
+      const attrRegex = /data-(?:horse-)?id="([a-zA-Z0-9]{10,})"/g;
+      let am;
+      while ((am = attrRegex.exec(html)) !== null) {
+        const id = am[1];
+        if (!seen.has(id)) {
+          seen.add(id);
+          horses.push({ horseId: id, horseName: "", allText: "" });
+        }
+      }
+    }
+
+    const note = horses.length === 0
+      ? "صفحه‌ی racecards احتمالاً با JavaScript رندر می‌شود و لینک اسب در HTML اولیه وجود ندارد. باید API داخلی asbdavani پیدا شود."
+      : `لیست اسب‌ها با موفقیت استخراج شد (${horses.length} مورد).`;
+
+    return new Response(JSON.stringify({
+      horses,
+      count: horses.length,
+      note
+    }, null, 2), {
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+    });
+
+  } catch (e) {
+    return new Response(JSON.stringify({
+      error: "خطای استخراج: " + e.message
+    }), {
+      status: 500,
+      headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
+}
+
+// --- تابع کمکی: جستجوی بازگشتی برای یافتن اسب‌ها در JSON ---
+function extractHorsesFromJson(obj, seen) {
+  const result = [];
+  if (!obj || typeof obj !== "object") return result;
+
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      result.push(...extractHorsesFromJson(item, seen));
+    }
+  } else {
+    // اگر شیء شبیه اسب است (دارای id و name)
+    const id = obj.id || obj.horseId || obj.horse_id;
+    const name = obj.name || obj.horseName || obj.horse_name;
+    if (id && name && typeof id === "string" && id.length >= 10) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        result.push({ horseId: id, horseName: name, allText: "" });
+      }
+    }
+    // جستجو در مقادیر
+    for (const key of Object.keys(obj)) {
+      result.push(...extractHorsesFromJson(obj[key], seen));
+    }
+  }
+  return result;
+}
+
 // --- استخراج HTML خام بخش بالای صفحه (برای دیباگ) ---
 async function handleAsbHorseRaw(horseId, env, cors) {
   try {
@@ -358,10 +489,8 @@ async function handleAsbHorseRaw(horseId, env, cors) {
       }
     });
     const html = await res.text();
-    // بخش بالای صفحه (قبل از <table>)
     const tableStart = html.indexOf("<table");
     const topHtml = tableStart > 0 ? html.substring(0, tableStart) : html.substring(0, 50000);
-    // محدود کردن به 30000 کاراکتر برای حجم کمتر
     return new Response(topHtml.substring(0, 30000), {
       status: 200,
       headers: { ...cors, "Content-Type": "text/html; charset=utf-8" }
@@ -399,7 +528,6 @@ async function handleAsbHorse(horseId, env, cors) {
 
     const html = await res.text();
 
-    // تبدیل HTML به متن ساده (حذف تگ‌ها) برای استخراج بهتر
     const plainText = html
       .replace(/<script[\s\S]*?<\/script>/g, " ")
       .replace(/<style[\s\S]*?<\/style>/g, " ")
@@ -425,19 +553,15 @@ async function handleAsbHorse(horseId, env, cors) {
       extractedAt: new Date().toISOString()
     };
 
-    // === نام ===
     const nameMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (nameMatch) horseData.name = nameMatch[1].replace(/<[^>]+>/g, "").trim();
 
-    // === سن، جنسیت، نژاد (از plainText) ===
-    // الگو: "3 ساله نریان ترکمن" یا با ارقام فارسی
     const ageGenderBreedMatch = plainText.match(/(\d+)\s*ساله\s*(نریان|مادیان|اخته)\s*([^\s]+)/);
     if (ageGenderBreedMatch) {
       horseData.age = parseInt(ageGenderBreedMatch[1]);
       horseData.gender = ageGenderBreedMatch[2];
       horseData.breed = ageGenderBreedMatch[3];
     } else {
-      // تلاش با ارقام فارسی
       const ageMatchFa = plainText.match(/([۰-۹0-9]+)\s*ساله/);
       if (ageMatchFa) {
         const ageStr = ageMatchFa[1].replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
@@ -447,11 +571,9 @@ async function handleAsbHorse(horseId, env, cors) {
       if (genderMatchFa) horseData.gender = genderMatchFa[1];
     }
 
-    // === سیلمی ===
     const sireMatch = plainText.match(/سیلمی\s+([^\s]+)/);
     if (sireMatch) horseData.sire = sireMatch[1].trim();
 
-    // === ریتینگ‌ها (از plainText با ارقام فارسی) ===
     const ratingPatterns = [
       { key: "1200m", regex: /ریتینگ\s*[۱1]۲۰۰\s*متر\s+(\d+)/ },
       { key: "distance", regex: /ریتینگ\s*مسافت\s+(\d+)/ },
@@ -462,7 +584,6 @@ async function handleAsbHorse(horseId, env, cors) {
       if (m) horseData.ratings[key] = parseInt(m[1]);
     }
 
-    // === آمار (از plainText) ===
     const statsPatterns = {
       starts: /تعداد استارت\s+(\d+)/,
       first: /مقام اول\s+(\d+)/,
@@ -475,7 +596,6 @@ async function handleAsbHorse(horseId, env, cors) {
       if (m) horseData.stats[key] = parseInt(m[1]);
     }
 
-    // === استخراج ردیف‌های جدول ===
     const races = [];
     const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
     let trMatch;
