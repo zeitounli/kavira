@@ -319,37 +319,80 @@ async function handleHistoryPost(request, env, cors) {
   }
 }
 
-// --- تست API اسب‌دوانی ---
+// --- تست API اسب‌دوانی (نسخه‌ی گسترده برای Next.js) ---
 async function handleAsbTest(env, cors) {
+  // اول صفحه‌ی racecards را بگیر و buildId را استخراج کن
+  let buildId = null;
+  let pageStatus = null;
+  let pageHtmlPreview = "";
+  try {
+    const pageRes = await fetch("https://asbdavani.app/racecards", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml",
+        "Accept-Language": "fa-IR,fa;q=0.9"
+      }
+    });
+    pageStatus = pageRes.status;
+    const pageHtml = await pageRes.text();
+    pageHtmlPreview = pageHtml.substring(0, 1500);
+    // پیدا کردن buildId در HTML
+    const bidMatch = pageHtml.match(/"buildId"\s*:\s*"([^"]+)"/);
+    if (bidMatch) buildId = bidMatch[1];
+    // یا از مسیر _next/static
+    if (!buildId) {
+      const staticMatch = pageHtml.match(/\/_next\/static\/([a-zA-Z0-9_-]+)\//);
+      if (staticMatch) buildId = staticMatch[1];
+    }
+  } catch (e) {
+    pageHtmlPreview = "ERROR: " + e.message;
+  }
+
   const endpoints = [
-    "https://asbdavani.app/api/races",
     "https://asbdavani.app/api/racecards",
-    "https://asbdavani.app/api/horses",
+    "https://asbdavani.app/api/races",
+    "https://asbdavani.app/api/v1/racecards",
     "https://asbdavani.app/api/v1/races",
-    "https://asbdavani.app/api/performance/horses/cm9zvqgg5029do401lxoa0k07",
-    "https://asbdavani.app/api/horses/cm9zvqgg5029do401lxoa0k07"
+    "https://asbdavani.app/api/horses",
+    "https://asbdavani.app/api/racecard",
+    "https://asbdavani.app/api/race-cards",
+    "https://asbdavani.app/api/current-races",
+    "https://asbdavani.app/api/today-races",
+    ...(buildId ? [
+      `https://asbdavani.app/_next/data/${buildId}/racecards.json`,
+      `https://asbdavani.app/_next/data/${buildId}/fa/racecards.json`,
+      `https://asbdavani.app/_next/data/${buildId}/index.json`
+    ] : [])
   ];
+
   const results = [];
   for (const url of endpoints) {
     try {
       const res = await fetch(url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; KaviraBot/1.0)",
-          "Accept": "application/json, text/html"
+          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          "Accept": "application/json, text/html, */*",
+          "Accept-Language": "fa-IR,fa;q=0.9"
         }
       });
       const text = await res.text();
-      let preview = text.substring(0, 300);
+      let preview = text.substring(0, 400);
       let isJson = false;
       try { JSON.parse(text); isJson = true; } catch (e) {}
-      results.push({ url, status: res.status, isJson, preview });
+      results.push({
+        url,
+        status: res.status,
+        isJson,
+        size: text.length,
+        preview
+      });
     } catch (e) {
       results.push({ url, status: 0, error: e.message });
     }
   }
-  return new Response(JSON.stringify(results, null, 2), {
+  return new Response(JSON.stringify({ buildId, pageStatus, pageHtmlPreview, results }, null, 2), {
     status: 200,
-    headers: { ...cors, "Content-Type": "application/json" }
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
   });
 }
 
@@ -417,7 +460,6 @@ async function handleAsbRacecards(env, cors) {
 
     // 3) اگر باز هم چیزی پیدا نشد، تلاش برای استخراج نام اسب‌ها از HTML به صورت عمومی
     if (horses.length === 0) {
-      // جستجوی الگوهای احتمالی نام اسب (مثلاً data-horse-id)
       const attrRegex = /data-(?:horse-)?id="([a-zA-Z0-9]{10,})"/g;
       let am;
       while ((am = attrRegex.exec(html)) !== null) {
@@ -462,7 +504,6 @@ function extractHorsesFromJson(obj, seen) {
       result.push(...extractHorsesFromJson(item, seen));
     }
   } else {
-    // اگر شیء شبیه اسب است (دارای id و name)
     const id = obj.id || obj.horseId || obj.horse_id;
     const name = obj.name || obj.horseName || obj.horse_name;
     if (id && name && typeof id === "string" && id.length >= 10) {
@@ -471,7 +512,6 @@ function extractHorsesFromJson(obj, seen) {
         result.push({ horseId: id, horseName: name, allText: "" });
       }
     }
-    // جستجو در مقادیر
     for (const key of Object.keys(obj)) {
       result.push(...extractHorsesFromJson(obj[key], seen));
     }
