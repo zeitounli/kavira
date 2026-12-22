@@ -3,30 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>کاویرا — تحلیل اسب‌دوانی</title>
+<title>کاویرا — تحلیل حرفه‌ای اسب‌دوانی</title>
 <meta name="theme-color" content="#0f172a">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #0b1220; color: #e2e8f0; min-height: 100dvh; }
 
-  header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.15); position: sticky; top: 0; z-index: 10; }
+  header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.15); position: sticky; top: 0; z-index: 20; }
   header h1 { font-size: 15px; color: #38bdf8; }
   header a { color: #94a3b8; text-decoration: none; font-size: 12px; }
 
   .container { max-width: 1000px; margin: 0 auto; padding: 16px; }
 
+  /* تب‌ها */
   .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-  .tab { flex: 1; padding: 10px; background: #131c2e; border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; color: #94a3b8; font-family: inherit; font-size: 13px; cursor: pointer; text-align: center; }
+  .tab { flex: 1; padding: 10px; background: #131c2e; border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; color: #94a3b8; font-family: inherit; font-size: 12px; cursor: pointer; text-align: center; transition: 0.2s; }
   .tab.active { background: rgba(56,189,248,0.15); border-color: #38bdf8; color: #38bdf8; font-weight: bold; }
 
+  /* جعبه جستجو */
   .search-box { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
   .search-box h2 { font-size: 14px; color: #94a3b8; margin-bottom: 10px; }
-  .search-box input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 8px; }
-  .search-box input:focus { border-color: #38bdf8; }
+  .search-box input, .search-box select { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 8px; }
+  .search-box input:focus, .search-box select:focus { border-color: #38bdf8; }
   .search-box button { width: 100%; padding: 12px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
   .search-box button:disabled { background: #475569; cursor: not-allowed; }
   .hint { font-size: 11px; color: #64748b; margin-top: 8px; }
 
+  /* کارت‌ها */
   .card { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
   .card h3 { font-size: 14px; color: #38bdf8; margin-bottom: 12px; }
 
@@ -56,15 +59,17 @@
 
   .ai-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; border: 1px solid rgba(124,58,237,0.3); }
 
-  /* === کارت مسابقه === */
+  /* کارت مسابقه */
   .race-group { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
-  .race-group .race-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(71,85,105,0.4); }
+  .race-group .race-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(71,85,105,0.4); gap: 8px; flex-wrap: wrap; }
   .race-group .race-round { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; }
   .race-group .race-name { font-size: 13px; color: #38bdf8; font-weight: bold; }
   .race-group .race-count { font-size: 11px; color: #64748b; }
 
-  .horse-row { background: #0b1220; border-radius: 12px; padding: 12px; margin-bottom: 8px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; }
+  /* ردیف اسب */
+  .horse-row { background: #0b1220; border-radius: 12px; padding: 12px; margin-bottom: 8px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; position: relative; }
   .horse-row:hover { border-color: #38bdf8; background: rgba(56,189,248,0.05); }
+  .horse-row.selected { border-color: #34d399; background: rgba(52,211,153,0.08); }
   .horse-row .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .horse-row .h-name { font-size: 14px; font-weight: bold; color: #e2e8f0; }
   .horse-row .h-weight { font-size: 11px; background: rgba(56,189,248,0.15); color: #38bdf8; padding: 2px 8px; border-radius: 6px; }
@@ -73,10 +78,43 @@
   .horse-row .last-ranks { font-size: 11px; color: #64748b; margin-top: 6px; }
   .horse-row .last-ranks b { color: #cbd5e1; }
 
-  .sex-MALE { color: #60a5fa; }
-  .sex-FEMALE { color: #f472b6; }
+  /* نمودار میله‌ای کوچک نتایج اخیر */
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 26px; margin-top: 6px; }
+  .mini-chart .bar { width: 8px; border-radius: 2px 2px 0 0; background: #475569; transition: 0.2s; }
+  .mini-chart .bar.p1 { background: #34d399; }
+  .mini-chart .bar.p2 { background: #60a5fa; }
+  .mini-chart .bar.p3 { background: #fbbf24; }
+
+  /* نشان برنده‌ی هوشمند */
+  .smart-badge { position: absolute; top: 8px; left: 8px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 9px; padding: 2px 6px; border-radius: 6px; font-weight: bold; }
+
+  /* نوار انتخاب برای مقایسه */
+  .compare-bar { position: sticky; bottom: 0; background: #1e293b; border-top: 1px solid rgba(56,189,248,0.3); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 15; box-shadow: 0 -4px 12px rgba(0,0,0,0.4); }
+  .compare-bar button { padding: 8px 16px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .compare-bar button:disabled { background: #475569; }
+
+  /* فیلترها */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .filter-row select { flex: 1; margin-bottom: 0; }
+  .filter-row button { width: auto; padding: 10px 14px; font-size: 12px; }
+
+  /* مودال مقایسه */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-content { background: #131c2e; border-radius: 16px; padding: 20px; max-width: 800px; width: 100%; max-height: 90dvh; overflow-y: auto; border: 1px solid rgba(56,189,248,0.3); }
+  .modal-content h3 { color: #38bdf8; margin-bottom: 16px; font-size: 16px; }
+  .modal-content .close { float: left; background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; }
+  .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .compare-card { background: #0b1220; border-radius: 12px; padding: 12px; border: 1px solid rgba(71,85,105,0.4); }
+  .compare-card h4 { color: #38bdf8; font-size: 13px; margin-bottom: 8px; }
+  .compare-card .stat-row { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0; border-bottom: 1px solid rgba(71,85,105,0.2); }
+  .compare-card .stat-row .label { color: #64748b; }
+  .compare-card .stat-row .val { color: #cbd5e1; font-weight: bold; }
 
   .empty-state { text-align: center; color: #64748b; padding: 30px; font-size: 13px; }
+
+  /* دکمه‌ی اشتراک‌گذاری */
+  .btn-share { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 6px 12px; border-radius: 8px; font-family: inherit; font-size: 11px; cursor: pointer; margin-top: 8px; }
 
   @media (max-width: 600px) {
     .races-table { font-size: 10px; }
@@ -87,7 +125,7 @@
 <body>
 
 <header>
-  <h1>🐎 تحلیل اسب‌دوانی کاویرا</h1>
+  <h1>🐎 تحلیل حرفه‌ای اسب‌دوانی کاویرا</h1>
   <a href="v3.html">← بازگشت به چت</a>
 </header>
 
@@ -103,7 +141,7 @@
       <h2>🔍 شناسه‌ی اسب را وارد کنید</h2>
       <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07">
       <button id="load-btn" onclick="loadHorse()">بارگذاری اطلاعات اسب</button>
-      <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید (بخش آخر URL بعد از /performance/horses/).</p>
+      <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید.</p>
     </div>
     <div id="result"></div>
   </div>
@@ -111,16 +149,56 @@
   <!-- تب لیست مسابقات -->
   <div id="tab-races-content" style="display:none;">
     <div class="search-box">
-      <h2>🏁 لیست مسابقات امروز</h2>
+      <h2>🏁 لیست مسابقات و اسب‌ها</h2>
+      <div class="filter-row">
+        <select id="filter-sex">
+          <option value="">همه‌ی جنسیت‌ها</option>
+          <option value="MALE">نریان</option>
+          <option value="FEMALE">مادیان</option>
+        </select>
+        <select id="filter-sort">
+          <option value="default">مرتب‌سازی: پیش‌فرض</option>
+          <option value="winrate">درصد برد</option>
+          <option value="starts">تعداد استارت</option>
+          <option value="weight">وزن</option>
+        </select>
+      </div>
       <button id="load-races-btn" onclick="loadRacecards()">بارگذاری لیست مسابقات</button>
-      <p class="hint">این لیست از صفحه‌ی racecards در asbdavani.app استخراج می‌شود. برای مشاهده‌ی جزئیات هر اسب، روی آن کلیک کنید.</p>
+      <button id="refresh-btn" onclick="loadRacecards(true)" style="background: linear-gradient(135deg, #475569, #334155); margin-top: 8px;">🔄 بروزرسانی</button>
+      <p class="hint">برای مقایسه‌ی اسب‌ها، روی آن‌ها کلیک کنید (علامت‌دار می‌شوند).</p>
     </div>
     <div id="races-result"></div>
   </div>
 </div>
 
+<!-- نوار مقایسه -->
+<div class="compare-bar" id="compare-bar" style="display:none;">
+  <div>
+    <span style="font-size:12px;color:#94a3b8;">انتخاب‌شده:</span>
+    <span id="compare-count" style="font-size:14px;color:#38bdf8;font-weight:bold;">0</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button onclick="clearSelection()" style="background:#475569;">پاک کردن</button>
+    <button id="compare-btn" onclick="showComparison()" disabled>⚖️ مقایسه</button>
+  </div>
+</div>
+
+<!-- مودال مقایسه -->
+<div class="modal" id="compare-modal" onclick="if(event.target===this)closeComparison()">
+  <div class="modal-content">
+    <button class="close" onclick="closeComparison()">✕</button>
+    <h3>⚖️ مقایسه‌ی اسب‌ها</h3>
+    <div class="compare-grid" id="compare-grid"></div>
+  </div>
+</div>
+
 <script>
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
+const CACHE_KEY = "kavira_racecards_cache";
+const CACHE_TTL = 10 * 60 * 1000; // 10 دقیقه
+
+let currentRacesData = null;
+let selectedHorseIds = new Set();
 
 // === مدیریت تب‌ها ===
 function switchTab(tab) {
@@ -128,6 +206,7 @@ function switchTab(tab) {
   document.getElementById("tab-races").classList.toggle("active", tab === "races");
   document.getElementById("tab-horse-content").style.display = tab === "horse" ? "block" : "none";
   document.getElementById("tab-races-content").style.display = tab === "races" ? "block" : "none";
+  document.getElementById("compare-bar").style.display = (tab === "races" && selectedHorseIds.size > 0) ? "flex" : "none";
 }
 
 // === بارگذاری اطلاعات اسب ===
@@ -163,7 +242,8 @@ async function loadHorse(horseIdParam) {
             <p style="font-size:11px;">سیلمی: ${data.sire || "—"}</p>
           </div>
         </div>
-        <div class="stats-grid">
+        <button class="btn-share" onclick="shareHorse('${horseId}','${(data.name||"").replace(/'/g,"")}')">📤 اشتراک‌گذاری</button>
+        <div class="stats-grid" style="margin-top:12px;">
           <div class="stat-box"><div class="value">${data.stats.starts || 0}</div><div class="label">تعداد استارت</div></div>
           <div class="stat-box"><div class="value" style="color:#34d399;">${data.stats.first || 0}</div><div class="label">مقام اول</div></div>
           <div class="stat-box"><div class="value" style="color:#60a5fa;">${data.stats.second || 0}</div><div class="label">مقام دوم</div></div>
@@ -242,6 +322,16 @@ async function loadHorse(horseIdParam) {
   }
 }
 
+// === اشتراک‌گذاری ===
+function shareHorse(horseId, name) {
+  const url = `${location.origin}${location.pathname}?horse=${horseId}`;
+  if (navigator.share) {
+    navigator.share({ title: `اسب ${name}`, text: `اطلاعات اسب ${name} در کاویرا`, url });
+  } else {
+    navigator.clipboard.writeText(url).then(() => alert("لینک کپی شد: " + url));
+  }
+}
+
 // === تحلیل با AI ===
 async function analyzeWithAI(data) {
   const aiResult = document.getElementById("ai-result");
@@ -296,10 +386,27 @@ ${data.races.slice(0, 5).map((r, i) => `${i + 1}. ${r.matchInfo} — مقام: $
 }
 
 // === بارگذاری لیست مسابقات ===
-async function loadRacecards() {
+async function loadRacecards(forceRefresh = false) {
   const btn = document.getElementById("load-races-btn");
   const result = document.getElementById("races-result");
   btn.disabled = true;
+
+  // اول کش
+  if (!forceRefresh) {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Date.now() - parsed.timestamp < CACHE_TTL) {
+          currentRacesData = parsed.data;
+          renderRacecards(parsed.data);
+          btn.disabled = false;
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
   result.innerHTML = '<div class="loading">⏳ در حال بارگذاری لیست مسابقات...</div>';
 
   try {
@@ -315,56 +422,13 @@ async function loadRacecards() {
       return;
     }
 
-    let html = `
-      <div class="card" style="margin-bottom:12px;">
-        <h3>🏁 ${data.racesCount} مسابقه — ${data.count} اسب</h3>
-        <p style="font-size:11px;color:#64748b;">${data.note || ""}</p>
-      </div>
-    `;
+    // ذخیره در کش
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data }));
+    } catch (e) {}
 
-    data.races.forEach(race => {
-      const roundNum = race.round || "?";
-      const raceName = race.raceName || "مسابقه";
-      const horses = race.horses || [];
-
-      html += `
-        <div class="race-group">
-          <div class="race-header">
-            <div class="race-round">دور ${roundNum}</div>
-            <div class="race-name">${raceName}</div>
-            <div class="race-count">${horses.length} اسب</div>
-          </div>
-      `;
-
-      horses.forEach(h => {
-        const sexLabel = h.sex === "MALE" ? "نریان" : h.sex === "FEMALE" ? "مادیان" : h.sex || "—";
-        const sexClass = h.sex === "MALE" ? "sex-MALE" : h.sex === "FEMALE" ? "sex-FEMALE" : "";
-        const winRate = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(0) : "0";
-        const lastRanks = (h.lastRanks || []).slice(0, 6).join(" - ") || "—";
-
-        html += `
-          <div class="horse-row" onclick="loadHorse('${h.horseId}')">
-            <div class="row-top">
-              <div class="h-name">🐎 ${h.horseName || "نامشخص"}</div>
-              <div class="h-weight">وزن: ${h.weight || "—"} کیلو</div>
-            </div>
-            <div class="row-stats">
-              <span class="${sexClass}">${sexLabel}</span>
-              <span>استارت: ${h.starts || 0}</span>
-              <span style="color:#34d399;">اول: ${h.p1 || 0}</span>
-              <span style="color:#60a5fa;">دوم: ${h.p2 || 0}</span>
-              <span style="color:#fbbf24;">سوم: ${h.p3 || 0}</span>
-              <span>برد: ${winRate}%</span>
-            </div>
-            <div class="last-ranks">نتایج اخیر: <b>${lastRanks}</b>${h.fatherName ? ` — سیلمی: ${h.fatherName}` : ""}</div>
-          </div>
-        `;
-      });
-
-      html += `</div>`;
-    });
-
-    result.innerHTML = html;
+    currentRacesData = data;
+    renderRacecards(data);
 
   } catch (e) {
     result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
@@ -373,8 +437,214 @@ async function loadRacecards() {
   }
 }
 
-// بارگذاری خودکار اسب در اولین بار
-window.addEventListener("load", () => { loadHorse(); });
+// === محاسبه‌ی امتیاز هوشمند ===
+function calcSmartScore(h) {
+  if (!h.starts || h.starts === 0) return 0;
+  const winRate = h.p1 / h.starts;
+  const top3Rate = (h.p1 + h.p2 + h.p3) / h.starts;
+  const recentBonus = (h.lastRanks || []).slice(0, 3).reduce((sum, r) => sum + (r <= 3 ? (4 - r) : 0), 0) / 10;
+  return (winRate * 0.5 + top3Rate * 0.3 + recentBonus * 0.2) * 100;
+}
+
+// === رندر لیست مسابقات ===
+function renderRacecards(data) {
+  const result = document.getElementById("races-result");
+  const filterSex = document.getElementById("filter-sex").value;
+  const filterSort = document.getElementById("filter-sort").value;
+
+  let html = `
+    <div class="card" style="margin-bottom:12px;">
+      <h3>🏁 ${data.racesCount} مسابقه — ${data.count} اسب</h3>
+      <p style="font-size:11px;color:#64748b;">${data.note || ""}</p>
+    </div>
+  `;
+
+  data.races.forEach(race => {
+    const roundNum = race.round || "?";
+    const raceName = race.raceName || "مسابقه";
+    let horses = [...(race.horses || [])];
+
+    // فیلتر جنسیت
+    if (filterSex) {
+      horses = horses.filter(h => h.sex === filterSex);
+    }
+
+    // مرتب‌سازی
+    if (filterSort === "winrate") {
+      horses.sort((a, b) => (b.p1 / Math.max(b.starts, 1)) - (a.p1 / Math.max(a.starts, 1)));
+    } else if (filterSort === "starts") {
+      horses.sort((a, b) => (b.starts || 0) - (a.starts || 0));
+    } else if (filterSort === "weight") {
+      horses.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    }
+
+    // پیدا کردن برنده‌ی هوشمند
+    let smartWinner = null;
+    let maxScore = -1;
+    horses.forEach(h => {
+      const s = calcSmartScore(h);
+      if (s > maxScore) { maxScore = s; smartWinner = h; }
+    });
+
+    html += `
+      <div class="race-group">
+        <div class="race-header">
+          <div class="race-round">دور ${roundNum}</div>
+          <div class="race-name">${raceName}</div>
+          <div class="race-count">${horses.length} اسب</div>
+        </div>
+    `;
+
+    horses.forEach(h => {
+      const sexLabel = h.sex === "MALE" ? "نریان" : h.sex === "FEMALE" ? "مادیان" : h.sex || "—";
+      const sexClass = h.sex === "MALE" ? "sex-MALE" : h.sex === "FEMALE" ? "sex-FEMALE" : "";
+      const winRate = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(0) : "0";
+      const lastRanks = (h.lastRanks || []).slice(0, 6);
+      const isSelected = selectedHorseIds.has(h.horseId);
+      const isSmart = smartWinner && smartWinner.horseId === h.horseId && h.starts > 0;
+
+      // نمودار میله‌ای کوچک
+      const maxRank = Math.max(...lastRanks, 10);
+      const bars = lastRanks.map(r => {
+        const height = Math.max(4, ((maxRank - r + 1) / maxRank) * 26);
+        let cls = "";
+        if (r === 1) cls = "p1";
+        else if (r === 2) cls = "p2";
+        else if (r === 3) cls = "p3";
+        return `<div class="bar ${cls}" style="height:${height}px;" title="مقام ${r}"></div>`;
+      }).join("");
+
+      html += `
+        <div class="horse-row ${isSelected ? 'selected' : ''}" onclick="toggleSelect('${h.horseId}', event)">
+          ${isSmart ? '<div class="smart-badge">🏆 انتخاب هوشمند</div>' : ''}
+          <div class="row-top">
+            <div class="h-name">🐎 ${h.horseName || "نامشخص"}</div>
+            <div class="h-weight">وزن: ${h.weight || "—"}</div>
+          </div>
+          <div class="row-stats">
+            <span class="${sexClass}">${sexLabel}</span>
+            <span>استارت: ${h.starts || 0}</span>
+            <span style="color:#34d399;">اول: ${h.p1 || 0}</span>
+            <span style="color:#60a5fa;">دوم: ${h.p2 || 0}</span>
+            <span style="color:#fbbf24;">سوم: ${h.p3 || 0}</span>
+            <span>برد: ${winRate}%</span>
+          </div>
+          ${lastRanks.length > 0 ? `<div class="mini-chart">${bars}</div>` : ''}
+          <div class="last-ranks">نتایج اخیر: <b>${lastRanks.join(" - ") || "—"}</b>${h.fatherName ? ` — سیلمی: ${h.fatherName}` : ""}</div>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+  });
+
+  result.innerHTML = html;
+  updateCompareBar();
+}
+
+// === انتخاب برای مقایسه ===
+function toggleSelect(horseId, event) {
+  // اگر روی دکمه‌های دیگر کلیک شد، انتخاب نکن
+  if (event && event.target.closest('.horse-row') && selectedHorseIds.size >= 3 && !selectedHorseIds.has(horseId)) {
+    return alert("حداکثر ۳ اسب برای مقایسه");
+  }
+
+  if (selectedHorseIds.has(horseId)) {
+    selectedHorseIds.delete(horseId);
+  } else {
+    if (selectedHorseIds.size >= 3) return alert("حداکثر ۳ اسب برای مقایسه");
+    selectedHorseIds.add(horseId);
+  }
+
+  // اگر روی ردیف اسب در حالت عادی کلیک شد، مستقیم به صفحه‌ی اسب برو
+  if (event && event.target.closest('.horse-row') && !event.shiftKey) {
+    // رفتار پیش‌فرض: کلیک ساده = رفتن به صفحه‌ی اسب
+    // برای مقایسه، از دکمه‌ی مخصوص استفاده می‌کنیم
+  }
+
+  if (currentRacesData) renderRacecards(currentRacesData);
+}
+
+// === به‌روزرسانی نوار مقایسه ===
+function updateCompareBar() {
+  const bar = document.getElementById("compare-bar");
+  const count = document.getElementById("compare-count");
+  const btn = document.getElementById("compare-btn");
+  const tab = document.getElementById("tab-races").classList.contains("active");
+
+  count.textContent = selectedHorseIds.size;
+  btn.disabled = selectedHorseIds.size < 2;
+  bar.style.display = (tab && selectedHorseIds.size > 0) ? "flex" : "none";
+}
+
+function clearSelection() {
+  selectedHorseIds.clear();
+  if (currentRacesData) renderRacecards(currentRacesData);
+  updateCompareBar();
+}
+
+// === نمایش مودال مقایسه ===
+function showComparison() {
+  if (!currentRacesData || selectedHorseIds.size < 2) return;
+
+  const selectedHorses = [];
+  currentRacesData.races.forEach(race => {
+    (race.horses || []).forEach(h => {
+      if (selectedHorseIds.has(h.horseId) && !selectedHorses.find(x => x.horseId === h.horseId)) {
+        selectedHorses.push(h);
+      }
+    });
+  });
+
+  const grid = document.getElementById("compare-grid");
+  let html = "";
+
+  selectedHorses.forEach(h => {
+    const winRate = h.starts > 0 ? ((h.p1 / h.starts) * 100).toFixed(1) : "0.0";
+    const top3Rate = h.starts > 0 ? (((h.p1 + h.p2 + h.p3) / h.starts) * 100).toFixed(1) : "0.0";
+    const score = calcSmartScore(h).toFixed(1);
+
+    html += `
+      <div class="compare-card">
+        <h4>🐎 ${h.horseName || "نامشخص"}</h4>
+        <div class="stat-row"><span class="label">جنسیت</span><span class="val">${h.sex === "MALE" ? "نریان" : "مادیان"}</span></div>
+        <div class="stat-row"><span class="label">وزن</span><span class="val">${h.weight || "—"}</span></div>
+        <div class="stat-row"><span class="label">استارت</span><span class="val">${h.starts || 0}</span></div>
+        <div class="stat-row"><span class="label">اول / دوم / سوم</span><span class="val">${h.p1 || 0} / ${h.p2 || 0} / ${h.p3 || 0}</span></div>
+        <div class="stat-row"><span class="label">درصد برد</span><span class="val" style="color:#34d399;">${winRate}%</span></div>
+        <div class="stat-row"><span class="label">درصد Top3</span><span class="val">${top3Rate}%</span></div>
+        <div class="stat-row"><span class="label">نتایج اخیر</span><span class="val">${(h.lastRanks || []).slice(0, 6).join(" - ") || "—"}</span></div>
+        <div class="stat-row"><span class="label">سیلمی</span><span class="val">${h.fatherName || "—"}</span></div>
+        <div class="stat-row" style="border:none;margin-top:8px;"><span class="label">امتیاز هوشمند</span><span class="val" style="color:#f59e0b;font-size:14px;">${score}</span></div>
+      </div>
+    `;
+  });
+
+  grid.innerHTML = html;
+  document.getElementById("compare-modal").classList.add("open");
+}
+
+function closeComparison() {
+  document.getElementById("compare-modal").classList.remove("open");
+}
+
+// === فیلتر و مرتب‌سازی ===
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("filter-sex").addEventListener("change", () => {
+    if (currentRacesData) renderRacecards(currentRacesData);
+  });
+  document.getElementById("filter-sort").addEventListener("change", () => {
+    if (currentRacesData) renderRacecards(currentRacesData);
+  });
+
+  // اگر در URL پارامتر horse بود
+  const params = new URLSearchParams(location.search);
+  if (params.get("horse")) {
+    loadHorse(params.get("horse"));
+  } else {
+    loadHorse();
+  }
+});
 </script>
 </body>
 </html>
