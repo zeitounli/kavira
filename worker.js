@@ -29,6 +29,11 @@ export default {
       return await handleAsbTest(env, cors);
     }
 
+    if (path.startsWith("/asb/horse/")) {
+      const horseId = path.split("/asb/horse/")[1];
+      return await handleAsbHorse(horseId, env, cors);
+    }
+
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: cors });
     }
@@ -336,4 +341,136 @@ async function handleAsbTest(env, cors) {
     status: 200,
     headers: { ...cors, "Content-Type": "application/json" }
   });
+}
+
+// --- استخراج داده‌های اسب از asbdavani.app ---
+async function handleAsbHorse(horseId, env, cors) {
+  try {
+    const pageUrl = `https://asbdavani.app/performance/horses/${horseId}`;
+    const res = await fetch(pageUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8"
+      }
+    });
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({
+        error: "صفحه‌ی اسب یافت نشد",
+        status: res.status,
+        horseId
+      }), {
+        status: res.status,
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+
+    const html = await res.text();
+
+    const horseData = {
+      id: horseId,
+      url: pageUrl,
+      name: "",
+      age: null,
+      gender: "",
+      breed: "",
+      sire: "",
+      ratings: {},
+      stats: {},
+      races: [],
+      extractedAt: new Date().toISOString()
+    };
+
+    // نام اسب
+    const nameMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    if (nameMatch) {
+      horseData.name = nameMatch[1].replace(/<[^>]+>/g, "").trim();
+    }
+
+    // سن و جنسیت
+    const ageMatch = html.match(/(\d+)\s*ساله\s*(نریان|مادیان|اخته)/);
+    if (ageMatch) {
+      horseData.age = parseInt(ageMatch[1]);
+      horseData.gender = ageMatch[2];
+    }
+
+    // نژاد
+    const breedMatch = html.match(/ساله\s*(?:نریان|مادیان|اخته)\s*([^\s<]+)/);
+    if (breedMatch) horseData.breed = breedMatch[1].trim();
+
+    // سیلمی
+    const sireMatch = html.match(/سیلمی[\s\S]{0,200}?<[^>]*>([^<]+)</);
+    if (sireMatch) horseData.sire = sireMatch[1].trim();
+
+    // ریتینگ‌ها
+    const ratingMatches = html.matchAll(/ریتینگ\s*([\d]+)\s*متر[\s\S]{0,100}?(\d+)/g);
+    for (const m of ratingMatches) {
+      horseData.ratings[m[1] + "m"] = parseInt(m[2]);
+    }
+
+    // تعداد استارت
+    const startsMatch = html.match(/تعداد استارت[\s\S]{0,100}?(\d+)/);
+    if (startsMatch) horseData.stats.starts = parseInt(startsMatch[1]);
+
+    // مقام‌ها
+    const firstMatch = html.match(/مقام اول[\s\S]{0,50}?(\d+)/);
+    if (firstMatch) horseData.stats.first = parseInt(firstMatch[1]);
+
+    const secondMatch = html.match(/مقام دوم[\s\S]{0,50}?(\d+)/);
+    if (secondMatch) horseData.stats.second = parseInt(secondMatch[1]);
+
+    const thirdMatch = html.match(/مقام سوم[\s\S]{0,50}?(\d+)/);
+    if (thirdMatch) horseData.stats.third = parseInt(thirdMatch[1]);
+
+    // بهترین ریتینگ
+    const bestRatingMatch = html.match(/بهترین ریتینگ[\s\S]{0,50}?(\d+)/);
+    if (bestRatingMatch) horseData.stats.bestRating = parseInt(bestRatingMatch[1]);
+
+    // استخراج ردیف‌های جدول مسابقات
+    const trMatches = html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g);
+    for (const trMatch of trMatches) {
+      const trContent = trMatch[1];
+      const tdMatches = [...trContent.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)];
+      if (tdMatches.length < 6) continue;
+
+      const cells = tdMatches.map(td =>
+        td[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      );
+
+      // فقط ردیف‌هایی که شبیه مسابقه هستند (دارای کلاس یا میدان)
+      const joined = cells.join(" ");
+      if (!joined.includes("کلاس") && !joined.includes("میدان") && !joined.includes("مبتدی")) continue;
+
+      horseData.races.push({
+        className: cells[0] || "",
+        owner: cells[1] || "",
+        trainer: cells[2] || "",
+        jockey: cells[3] || "",
+        distance: cells[4] || "",
+        weight: cells[5] || "",
+        position: cells[6] || "",
+        doping: cells[7] || "",
+        time: cells[8] || "",
+        ior: cells[9] || ""
+      });
+    }
+
+    horseData.racesCount = horseData.races.length;
+    horseData.htmlLength = html.length;
+
+    return new Response(JSON.stringify(horseData, null, 2), {
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+    });
+
+  } catch (e) {
+    return new Response(JSON.stringify({
+      error: "خطای استخراج: " + e.message,
+      horseId
+    }), {
+      status: 500,
+      headers: { ...cors, "Content-Type": "application/json" }
+    });
+  }
 }
