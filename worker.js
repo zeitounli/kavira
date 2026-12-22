@@ -41,9 +41,13 @@ export default {
       return await handleAsbGraphqlDiscover(env, cors);
     }
 
-    // === مسیر جدید: تست raceCardWeeks با آرگومان‌های مختلف ===
     if (path === "/asb/graphql-weeks") {
       return await handleAsbGraphqlWeeks(env, cors);
+    }
+
+    // === مسیر جدید: تست raceCardWeeks با Enum صحیح ===
+    if (path === "/asb/graphql-weeks2") {
+      return await handleAsbGraphqlWeeks2(env, cors);
     }
 
     if (path === "/asb/js-chunks") {
@@ -748,6 +752,75 @@ async function handleAsbGraphqlWeeks(env, cors) {
         hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
         errorMessages: parsed?.errors?.map(e => e.message) || [],
         dataPreview: parsed?.data ? JSON.stringify(parsed.data).substring(0, 500) : null
+      });
+    } catch (e) {
+      results.tests.push({ name: test.name, query: test.query, error: e.message });
+    }
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
+}
+
+// --- تست raceCardWeeks با Enum صحیح ---
+async function handleAsbGraphqlWeeks2(env, cors) {
+  const results = { tests: [] };
+
+  const argVariants = [
+    { name: "season_FALL_enum", query: `{ raceCardWeeks(season: FALL) { id name weekNumber } }` },
+    { name: "season_SPRING_enum", query: `{ raceCardWeeks(season: SPRING) { id name weekNumber } }` },
+    { name: "season_SUMMER_enum", query: `{ raceCardWeeks(season: SUMMER) { id name weekNumber } }` },
+    { name: "season_WINTER_enum", query: `{ raceCardWeeks(season: WINTER) { id name weekNumber } }` },
+    { name: "loc1_season_FALL", query: `{ raceCardWeeks(locationId: "1", season: FALL) { id name weekNumber } }` },
+    { name: "loc2_season_FALL", query: `{ raceCardWeeks(locationId: "2", season: FALL) { id name weekNumber } }` },
+    { name: "loc6_season_FALL", query: `{ raceCardWeeks(locationId: "6", season: FALL) { id name weekNumber } }` },
+    { name: "loc1_season_SPRING", query: `{ raceCardWeeks(locationId: "1", season: SPRING) { id name weekNumber } }` },
+    { name: "loc1_season_FALL_page1", query: `{ raceCardWeeks(locationId: "1", season: FALL, page: 1) { id name weekNumber } }` },
+    { name: "loc1_season_FALL_page2", query: `{ raceCardWeeks(locationId: "1", season: FALL, page: 2) { id name weekNumber } }` },
+    { name: "loc1_season_FALL_full", query: `{ raceCardWeeks(locationId: "1", season: FALL, page: 1) { id name weekNumber year } }` },
+    { name: "loc1_season_FALL_full2", query: `{ raceCardWeeks(locationId: "1", season: FALL, page: 1) { id name weekNumber startDate endDate } }` },
+    { name: "loc3", query: `{ raceCardWeeks(locationId: "3", season: FALL) { id name weekNumber } }` },
+    { name: "loc4", query: `{ raceCardWeeks(locationId: "4", season: FALL) { id name weekNumber } }` },
+    { name: "loc5", query: `{ raceCardWeeks(locationId: "5", season: FALL) { id name weekNumber } }` },
+    { name: "loc7", query: `{ raceCardWeeks(locationId: "7", season: FALL) { id name weekNumber } }` },
+    { name: "loc8", query: `{ raceCardWeeks(locationId: "8", season: FALL) { id name weekNumber } }` },
+    { name: "loc9", query: `{ raceCardWeeks(locationId: "9", season: FALL) { id name weekNumber } }` },
+    { name: "loc10", query: `{ raceCardWeeks(locationId: "10", season: FALL) { id name weekNumber } }` },
+    { name: "fields_typename", query: `{ raceCardWeeks(locationId: "1", season: FALL) { __typename } }` },
+    { name: "fields_id_only", query: `{ raceCardWeeks(locationId: "1", season: FALL) { id } }` },
+    { name: "fields_name_only", query: `{ raceCardWeeks(locationId: "1", season: FALL) { name } }` },
+    { name: "fields_weekNumber_only", query: `{ raceCardWeeks(locationId: "1", season: FALL) { weekNumber } }` },
+    { name: "season_FALL_page1", query: `{ raceCardWeeks(season: FALL, page: 1) { id name weekNumber } }` },
+    { name: "page1_only", query: `{ raceCardWeeks(page: 1) { id name weekNumber } }` }
+  ];
+
+  for (const test of argVariants) {
+    try {
+      const res = await fetch("https://asbdavani.app/api/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          "Accept": "application/json",
+          "Origin": "https://asbdavani.app",
+          "Referer": "https://asbdavani.app/racecards"
+        },
+        body: JSON.stringify({ query: test.query })
+      });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (e) {}
+
+      results.tests.push({
+        name: test.name,
+        query: test.query,
+        status: res.status,
+        hasData: parsed?.data ? Object.keys(parsed.data).length > 0 : false,
+        hasErrors: parsed?.errors ? parsed.errors.length > 0 : false,
+        errorMessages: parsed?.errors?.map(e => e.message) || [],
+        dataPreview: parsed?.data ? JSON.stringify(parsed.data).substring(0, 1000) : null
       });
     } catch (e) {
       results.tests.push({ name: test.name, query: test.query, error: e.message });
