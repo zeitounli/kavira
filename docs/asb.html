@@ -15,6 +15,10 @@
 
   .container { max-width: 1000px; margin: 0 auto; padding: 16px; }
 
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 10px; background: #131c2e; border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; color: #94a3b8; font-family: inherit; font-size: 13px; cursor: pointer; text-align: center; }
+  .tab.active { background: rgba(56,189,248,0.15); border-color: #38bdf8; color: #38bdf8; font-weight: bold; }
+
   .search-box { background: #131c2e; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
   .search-box h2 { font-size: 14px; color: #94a3b8; margin-bottom: 10px; }
   .search-box input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 8px; }
@@ -52,6 +56,14 @@
 
   .ai-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; border: 1px solid rgba(124,58,237,0.3); }
 
+  .race-card { background: #0b1220; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; }
+  .race-card:hover { border-color: #38bdf8; background: rgba(56,189,248,0.05); }
+  .race-card .horse-id { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+  .race-card .horse-name { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 4px; }
+  .race-card .horse-info { font-size: 12px; color: #94a3b8; }
+
+  .empty-state { text-align: center; color: #64748b; padding: 30px; font-size: 13px; }
+
   @media (max-width: 600px) {
     .races-table { font-size: 10px; }
     .races-table th, .races-table td { padding: 6px 3px; }
@@ -66,22 +78,52 @@
 </header>
 
 <div class="container">
-  <div class="search-box">
-    <h2>🔍 شناسه‌ی اسب را وارد کنید</h2>
-    <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07">
-    <button id="load-btn" onclick="loadHorse()">بارگذاری اطلاعات اسب</button>
-    <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید (بخش آخر URL بعد از /performance/horses/).</p>
+  <div class="tabs">
+    <button class="tab active" id="tab-horse" onclick="switchTab('horse')">🔍 جستجوی اسب</button>
+    <button class="tab" id="tab-races" onclick="switchTab('races')">🏁 لیست مسابقات</button>
   </div>
 
-  <div id="result"></div>
+  <!-- تب جستجوی اسب -->
+  <div id="tab-horse-content">
+    <div class="search-box">
+      <h2>🔍 شناسه‌ی اسب را وارد کنید</h2>
+      <input id="horse-id" type="text" placeholder="مثال: cm9zvqgg5029do401lxoa0k07" value="cm9zvqgg5029do401lxoa0k07">
+      <button id="load-btn" onclick="loadHorse()">بارگذاری اطلاعات اسب</button>
+      <p class="hint">شناسه‌ی اسب را از آدرس صفحه‌ی اسب در asbdavani.app کپی کنید (بخش آخر URL بعد از /performance/horses/).</p>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <!-- تب لیست مسابقات -->
+  <div id="tab-races-content" style="display:none;">
+    <div class="search-box">
+      <h2>🏁 لیست اسب‌های مسابقات</h2>
+      <button id="load-races-btn" onclick="loadRacecards()">بارگذاری لیست اسب‌ها</button>
+      <p class="hint">این لیست از صفحه‌ی racecards در asbdavani.app استخراج می‌شود. برای مشاهده‌ی جزئیات هر اسب، روی آن کلیک کنید.</p>
+    </div>
+    <div id="races-result"></div>
+  </div>
 </div>
 
 <script>
 const WORKER_URL = "https://kavira.zeitounli.workers.dev/";
 
-async function loadHorse() {
-  const horseId = document.getElementById("horse-id").value.trim();
+// === مدیریت تب‌ها ===
+function switchTab(tab) {
+  document.getElementById("tab-horse").classList.toggle("active", tab === "horse");
+  document.getElementById("tab-races").classList.toggle("active", tab === "races");
+  document.getElementById("tab-horse-content").style.display = tab === "horse" ? "block" : "none";
+  document.getElementById("tab-races-content").style.display = tab === "races" ? "block" : "none";
+}
+
+// === بارگذاری اطلاعات اسب ===
+async function loadHorse(horseIdParam) {
+  const horseId = horseIdParam || document.getElementById("horse-id").value.trim();
   if (!horseId) return alert("شناسه‌ی اسب را وارد کنید");
+
+  // سوئیچ به تب جستجو
+  switchTab("horse");
+  document.getElementById("horse-id").value = horseId;
 
   const btn = document.getElementById("load-btn");
   const result = document.getElementById("result");
@@ -96,7 +138,6 @@ async function loadHorse() {
     }
     const data = await res.json();
 
-    // === نمایش اطلاعات اسب ===
     const winRate = data.stats.starts > 0 ? ((data.stats.first / data.stats.starts) * 100).toFixed(1) : "0.0";
 
     let html = `
@@ -188,6 +229,7 @@ async function loadHorse() {
   }
 }
 
+// === تحلیل با AI ===
 async function analyzeWithAI(data) {
   const aiResult = document.getElementById("ai-result");
   aiResult.innerHTML = '<div class="ai-result">⏳ در حال تحلیل با هوش مصنوعی...</div>';
@@ -240,7 +282,53 @@ ${data.races.slice(0, 5).map((r, i) => `${i + 1}. ${r.matchInfo} — مقام: $
   }
 }
 
-// بارگذاری خودکار در اولین بار
+// === بارگذاری لیست مسابقات ===
+async function loadRacecards() {
+  const btn = document.getElementById("load-races-btn");
+  const result = document.getElementById("races-result");
+  btn.disabled = true;
+  result.innerHTML = '<div class="loading">⏳ در حال بارگذاری لیست اسب‌ها...</div>';
+
+  try {
+    const res = await fetch(`${WORKER_URL}asb/racecards`);
+    if (!res.ok) {
+      result.innerHTML = `<div class="error">خطا در دریافت لیست (کد ${res.status})</div>`;
+      return;
+    }
+    const data = await res.json();
+
+    if (!data.horses || data.horses.length === 0) {
+      result.innerHTML = '<div class="empty-state">هیچ اسبی در لیست یافت نشد. ممکن است صفحه‌ی racecards ساختار متفاوتی داشته باشد.</div>';
+      return;
+    }
+
+    let html = `
+      <div class="card">
+        <h3>🏁 لیست اسب‌ها (${data.horses.length} مورد)</h3>
+        <p style="font-size:11px;color:#64748b;margin-bottom:10px;">برای مشاهده‌ی جزئیات هر اسب، روی آن کلیک کنید.</p>
+    `;
+
+    data.horses.forEach(h => {
+      html += `
+        <div class="race-card" onclick="loadHorse('${h.horseId}')">
+          <div class="horse-id">${h.horseId}</div>
+          <div class="horse-name">🐎 ${h.horseName || "نامشخص"}</div>
+          <div class="horse-info">${h.allText || ""}</div>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+    result.innerHTML = html;
+
+  } catch (e) {
+    result.innerHTML = `<div class="error">خطای شبکه: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// بارگذاری خودکار اسب در اولین بار
 window.addEventListener("load", () => { loadHorse(); });
 </script>
 </body>
