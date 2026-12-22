@@ -2,99 +2,103 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>کاویرا — تحلیل حرفه‌ای اسب‌دوانی</title>
 <meta name="theme-color" content="#0f172a">
+<!-- فونت Vazirmatn از CDN -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #0b1220; color: #e2e8f0; min-height: 100dvh; font-size: 15px; }
+  html, body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #0b1220; color: #e2e8f0; min-height: 100dvh; font-size: 16px; }
 
   header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.15); position: sticky; top: 0; z-index: 20; }
-  header h1 { font-size: 17px; color: #38bdf8; }
-  header a { color: #94a3b8; text-decoration: none; font-size: 14px; }
+  header h1 { font-size: 19px; color: #38bdf8; }
+  header a { color: #94a3b8; text-decoration: none; font-size: 15px; }
 
   .container { max-width: 1000px; margin: 0 auto; padding: 16px; }
 
   .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
-  .tab { flex: 1; min-width: 70px; padding: 12px 6px; background: #131c2e; border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; color: #94a3b8; font-family: inherit; font-size: 13px; cursor: pointer; text-align: center; transition: 0.2s; }
+  .tab { flex: 1; min-width: 70px; padding: 13px 6px; background: #131c2e; border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; color: #94a3b8; font-family: inherit; font-size: 14px; cursor: pointer; text-align: center; transition: 0.2s; }
   .tab.active { background: rgba(56,189,248,0.15); border-color: #38bdf8; color: #38bdf8; font-weight: bold; }
 
   .search-box { background: #131c2e; border-radius: 16px; padding: 18px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
-  .search-box h2 { font-size: 16px; color: #cbd5e1; margin-bottom: 12px; }
-  .search-box input, .search-box select { width: 100%; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 15px; outline: none; margin-bottom: 10px; }
+  .search-box h2 { font-size: 18px; color: #cbd5e1; margin-bottom: 12px; }
+  .search-box input, .search-box select { width: 100%; padding: 15px 16px; border-radius: 10px; border: 1px solid rgba(71,85,105,0.5); background: #0b1220; color: #e2e8f0; font-family: inherit; font-size: 16px; outline: none; margin-bottom: 10px; }
   .search-box input:focus, .search-box select:focus { border-color: #38bdf8; }
-  .search-box button { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .search-box button { width: 100%; padding: 15px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; }
   .search-box button:disabled { background: #475569; cursor: not-allowed; }
-  .hint { font-size: 13px; color: #94a3b8; margin-top: 10px; line-height: 1.7; }
+  .hint { font-size: 14px; color: #94a3b8; margin-top: 10px; line-height: 1.8; }
 
   .card { background: #131c2e; border-radius: 16px; padding: 18px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
-  .card h3 { font-size: 16px; color: #38bdf8; margin-bottom: 14px; }
+  .card h3 { font-size: 18px; color: #38bdf8; margin-bottom: 14px; }
 
   .horse-header { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
-  .horse-header .avatar { width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; font-size: 34px; }
-  .horse-header .info h2 { font-size: 22px; color: #e2e8f0; margin-bottom: 4px; }
-  .horse-header .info p { font-size: 14px; color: #94a3b8; }
+  .horse-header .avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; font-size: 36px; flex-shrink: 0; }
+  .horse-header .info h2 { font-size: 24px; color: #e2e8f0; margin-bottom: 4px; }
+  .horse-header .info p { font-size: 15px; color: #94a3b8; }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
   .stat-box { background: #0b1220; border-radius: 12px; padding: 14px; text-align: center; border: 1px solid rgba(71,85,105,0.4); }
-  .stat-box .value { font-size: 24px; font-weight: bold; color: #38bdf8; margin-bottom: 4px; }
-  .stat-box .label { font-size: 13px; color: #94a3b8; }
+  .stat-box .value { font-size: 26px; font-weight: bold; color: #38bdf8; margin-bottom: 4px; }
+  .stat-box .label { font-size: 14px; color: #94a3b8; }
 
-  .races-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .races-table th { background: #0b1220; color: #94a3b8; padding: 10px 6px; text-align: right; font-weight: bold; border-bottom: 1px solid rgba(71,85,105,0.4); font-size: 13px; }
-  .races-table td { padding: 10px 6px; border-bottom: 1px solid rgba(71,85,105,0.2); color: #cbd5e1; font-size: 13px; }
+  .races-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .races-table th { background: #0b1220; color: #94a3b8; padding: 11px 6px; text-align: right; font-weight: bold; border-bottom: 1px solid rgba(71,85,105,0.4); font-size: 14px; }
+  .races-table td { padding: 11px 6px; border-bottom: 1px solid rgba(71,85,105,0.2); color: #cbd5e1; font-size: 14px; }
   .races-table tr:hover { background: rgba(56,189,248,0.05); }
   .position-1 { color: #34d399; font-weight: bold; }
   .position-2 { color: #60a5fa; }
   .position-3 { color: #fbbf24; }
 
-  .loading { text-align: center; padding: 40px; color: #64748b; font-size: 15px; }
-  .error { color: #ef4444; padding: 16px; text-align: center; font-size: 14px; }
+  .loading { text-align: center; padding: 40px; color: #64748b; font-size: 16px; }
+  .error { color: #ef4444; padding: 16px; text-align: center; font-size: 15px; }
 
-  .btn-analyze { width: 100%; padding: 15px; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+  .btn-analyze { width: 100%; padding: 16px; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 12px; }
   .btn-analyze:disabled { background: #475569; }
 
-  .ai-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 15px; line-height: 1.9; white-space: pre-wrap; border: 1px solid rgba(124,58,237,0.3); }
+  .ai-result { background: #0b1220; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 16px; line-height: 1.95; white-space: pre-wrap; border: 1px solid rgba(124,58,237,0.3); }
 
   .race-group { background: #131c2e; border-radius: 16px; padding: 18px; margin-bottom: 16px; border: 1px solid rgba(56,189,248,0.15); }
   .race-group .race-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(71,85,105,0.4); gap: 8px; flex-wrap: wrap; }
-  .race-group .race-round { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 5px 12px; border-radius: 8px; font-size: 14px; font-weight: bold; }
-  .race-group .race-name { font-size: 15px; color: #38bdf8; font-weight: bold; }
-  .race-group .race-count { font-size: 13px; color: #94a3b8; }
+  .race-group .race-round { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 6px 13px; border-radius: 8px; font-size: 15px; font-weight: bold; }
+  .race-group .race-name { font-size: 16px; color: #38bdf8; font-weight: bold; }
+  .race-group .race-count { font-size: 14px; color: #94a3b8; }
 
-  .race-summary { background: #0b1220; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #cbd5e1; border: 1px solid rgba(71,85,105,0.3); }
+  .race-summary { background: #0b1220; border-radius: 10px; padding: 11px 14px; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; color: #cbd5e1; border: 1px solid rgba(71,85,105,0.3); }
   .race-summary span { display: flex; align-items: center; gap: 4px; }
 
-  .race-ai-btn { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
-  .reminder-btn { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-left: 8px; }
+  .race-ai-btn { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; border-radius: 8px; padding: 9px 15px; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+  .reminder-btn { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 9px 15px; border-radius: 8px; font-family: inherit; font-size: 14px; cursor: pointer; margin-left: 8px; }
 
-  .horse-row { background: #0b1220; border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; position: relative; border-right: 4px solid transparent; }
+  .horse-row { background: #0b1220; border-radius: 12px; padding: 15px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); cursor: pointer; transition: all 0.2s; position: relative; border-right: 4px solid transparent; }
   .horse-row:hover { border-color: #38bdf8; background: rgba(56,189,248,0.05); }
   .horse-row.selected { border-color: #34d399; background: rgba(52,211,153,0.08); }
   .horse-row.score-high { border-right-color: #34d399; }
   .horse-row.score-mid { border-right-color: #fbbf24; }
   .horse-row.score-low { border-right-color: #94a3b8; }
   .horse-row .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .horse-row .h-name { font-size: 16px; font-weight: bold; color: #e2e8f0; }
-  .horse-row .h-weight { font-size: 13px; background: rgba(56,189,248,0.15); color: #38bdf8; padding: 3px 10px; border-radius: 6px; }
-  .horse-row .row-stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: #cbd5e1; }
-  .horse-row .row-stats span { background: rgba(71,85,105,0.3); padding: 3px 8px; border-radius: 6px; }
-  .horse-row .last-ranks { font-size: 13px; color: #94a3b8; margin-top: 8px; line-height: 1.7; }
+  .horse-row .h-name { font-size: 18px; font-weight: bold; color: #e2e8f0; }
+  .horse-row .h-weight { font-size: 14px; background: rgba(56,189,248,0.15); color: #38bdf8; padding: 4px 10px; border-radius: 6px; }
+  .horse-row .row-stats { display: flex; flex-wrap: wrap; gap: 7px; font-size: 14px; color: #cbd5e1; }
+  .horse-row .row-stats span { background: rgba(71,85,105,0.3); padding: 4px 9px; border-radius: 6px; }
+  .horse-row .last-ranks { font-size: 14px; color: #94a3b8; margin-top: 9px; line-height: 1.8; }
   .horse-row .last-ranks b { color: #e2e8f0; }
 
-  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-top: 8px; }
-  .mini-chart .bar { width: 9px; border-radius: 2px 2px 0 0; background: #475569; transition: 0.2s; }
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 30px; margin-top: 9px; }
+  .mini-chart .bar { width: 10px; border-radius: 2px 2px 0 0; background: #475569; transition: 0.2s; }
   .mini-chart .bar.p1 { background: #34d399; }
   .mini-chart .bar.p2 { background: #60a5fa; }
   .mini-chart .bar.p3 { background: #fbbf24; }
 
-  .smart-badge { position: absolute; top: 8px; left: 8px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: bold; }
+  .smart-badge { position: absolute; top: 8px; left: 8px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 12px; padding: 4px 9px; border-radius: 6px; font-weight: bold; }
 
-  .compare-bar { position: sticky; top: 60px; background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(56,189,248,0.4); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 15; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 16px; }
-  .compare-bar button { padding: 10px 18px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+  .compare-bar { position: sticky; top: 62px; background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(56,189,248,0.4); border-radius: 12px; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 15; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 16px; }
+  .compare-bar button { padding: 11px 20px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 8px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
   .compare-bar button:disabled { background: #475569; }
   .compare-bar .clear-btn { background: #475569; }
-  .compare-bar span { font-size: 14px !important; }
+  .compare-bar span { font-size: 15px !important; }
 
   .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
   .filter-row select { flex: 1; margin-bottom: 0; }
@@ -102,74 +106,70 @@
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
   .modal.open { display: flex; }
   .modal-content { background: #131c2e; border-radius: 16px; padding: 20px; max-width: 800px; width: 100%; max-height: 90dvh; overflow-y: auto; border: 1px solid rgba(56,189,248,0.3); }
-  .modal-content h3 { color: #38bdf8; margin-bottom: 16px; font-size: 18px; }
-  .modal-content .close { float: left; background: transparent; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; }
+  .modal-content h3 { color: #38bdf8; margin-bottom: 16px; font-size: 20px; }
+  .modal-content .close { float: left; background: transparent; border: none; color: #94a3b8; font-size: 26px; cursor: pointer; }
   .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .compare-card { background: #0b1220; border-radius: 12px; padding: 14px; border: 1px solid rgba(71,85,105,0.4); }
-  .compare-card h4 { color: #38bdf8; font-size: 15px; margin-bottom: 10px; }
-  .compare-card .stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(71,85,105,0.2); }
+  .compare-card { background: #0b1220; border-radius: 12px; padding: 15px; border: 1px solid rgba(71,85,105,0.4); }
+  .compare-card h4 { color: #38bdf8; font-size: 16px; margin-bottom: 10px; }
+  .compare-card .stat-row { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 0; border-bottom: 1px solid rgba(71,85,105,0.2); }
   .compare-card .stat-row .label { color: #94a3b8; }
   .compare-card .stat-row .val { color: #e2e8f0; font-weight: bold; }
 
   .radar-container { display: flex; justify-content: center; margin: 16px 0; }
   .radar-svg { max-width: 340px; width: 100%; }
   .radar-legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
-  .radar-legend .item { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #cbd5e1; }
-  .radar-legend .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .radar-legend .item { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #cbd5e1; }
+  .radar-legend .dot { width: 13px; height: 13px; border-radius: 50%; }
 
-  .empty-state { text-align: center; color: #94a3b8; padding: 30px; font-size: 14px; }
-  .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-state { text-align: center; color: #94a3b8; padding: 30px; font-size: 15px; }
+  .empty-state .icon { font-size: 44px; margin-bottom: 10px; }
 
-  .btn-share { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 8px; }
+  .btn-share { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 9px 15px; border-radius: 8px; font-family: inherit; font-size: 14px; cursor: pointer; margin-top: 8px; }
 
-  .archive-date-btn { background: #0b1220; color: #cbd5e1; border: 1px solid rgba(71,85,105,0.4); padding: 10px 16px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin: 4px; }
+  .archive-date-btn { background: #0b1220; color: #cbd5e1; border: 1px solid rgba(71,85,105,0.4); padding: 11px 16px; border-radius: 8px; font-family: inherit; font-size: 14px; cursor: pointer; margin: 4px; }
   .archive-date-btn:hover { border-color: #38bdf8; color: #38bdf8; }
   .archive-date-btn.active { background: rgba(56,189,248,0.15); border-color: #38bdf8; color: #38bdf8; font-weight: bold; }
 
-  .notif-banner { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-  .notif-banner button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .notif-banner { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 13px 16px; border-radius: 10px; margin-bottom: 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .notif-banner button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 7px 13px; border-radius: 6px; font-family: inherit; font-size: 14px; cursor: pointer; }
 
-  .video-link { display: inline-block; background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: bold; margin-top: 8px; }
+  .video-link { display: inline-block; background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; text-decoration: none; padding: 9px 15px; border-radius: 8px; font-size: 14px; font-weight: bold; margin-top: 8px; }
 
-  .race-ai-result { background: #0b1220; border-radius: 12px; padding: 14px; margin-top: 10px; font-size: 14px; line-height: 1.8; white-space: pre-wrap; border: 1px solid rgba(245,158,11,0.3); }
+  .race-ai-result { background: #0b1220; border-radius: 12px; padding: 15px; margin-top: 10px; font-size: 15px; line-height: 1.9; white-space: pre-wrap; border: 1px solid rgba(245,158,11,0.3); }
 
-  .save-btn { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); padding: 8px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; margin-top: 8px; }
+  .save-btn { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); padding: 9px 15px; border-radius: 8px; font-family: inherit; font-size: 14px; cursor: pointer; margin-top: 8px; }
   .saved-analyses-list { margin-top: 12px; }
-  .saved-analysis-item { background: #0b1220; border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); font-size: 13px; position: relative; }
-  .saved-analysis-item .meta { color: #94a3b8; margin-bottom: 6px; font-size: 13px; }
-  .saved-analysis-item .content { color: #cbd5e1; max-height: 80px; overflow: hidden; font-size: 13px; }
-  .saved-analysis-item .delete-btn { position: absolute; top: 8px; left: 8px; background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); padding: 4px 10px; border-radius: 6px; font-family: inherit; font-size: 11px; cursor: pointer; }
+  .saved-analysis-item { background: #0b1220; border-radius: 10px; padding: 13px; margin-bottom: 10px; border: 1px solid rgba(71,85,105,0.4); font-size: 14px; position: relative; }
+  .saved-analysis-item .meta { color: #94a3b8; margin-bottom: 6px; font-size: 14px; }
+  .saved-analysis-item .content { color: #cbd5e1; max-height: 80px; overflow: hidden; font-size: 14px; }
+  .saved-analysis-item .delete-btn { position: absolute; top: 8px; left: 8px; background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); padding: 5px 11px; border-radius: 6px; font-family: inherit; font-size: 12px; cursor: pointer; }
 
-  .multi-model-result { background: #0b1220; border-radius: 12px; padding: 14px; margin-top: 10px; font-size: 14px; border: 1px solid rgba(124,58,237,0.3); }
-  .model-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(71,85,105,0.2); font-size: 13px; }
+  .multi-model-result { background: #0b1220; border-radius: 12px; padding: 15px; margin-top: 10px; font-size: 15px; border: 1px solid rgba(124,58,237,0.3); }
+  .model-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(71,85,105,0.2); font-size: 14px; }
   .model-row .model-name { color: #94a3b8; }
   .model-row .model-answer { color: #cbd5e1; }
 
-  /* رأی‌گیری وزنی */
-  .vote-result { background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(124,58,237,0.1)); border-radius: 12px; padding: 14px; margin-top: 10px; border: 1px solid rgba(56,189,248,0.3); }
-  .vote-result h4 { color: #38bdf8; margin-bottom: 10px; font-size: 15px; }
-  .vote-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .vote-bar .name { flex: 1; font-size: 13px; color: #e2e8f0; }
-  .vote-bar .bar { flex: 2; height: 8px; background: rgba(71,85,105,0.3); border-radius: 4px; overflow: hidden; }
+  .vote-result { background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(124,58,237,0.1)); border-radius: 12px; padding: 15px; margin-top: 10px; border: 1px solid rgba(56,189,248,0.3); }
+  .vote-result h4 { color: #38bdf8; margin-bottom: 10px; font-size: 16px; }
+  .vote-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .vote-bar .name { flex: 1; font-size: 14px; color: #e2e8f0; }
+  .vote-bar .bar { flex: 2; height: 9px; background: rgba(71,85,105,0.3); border-radius: 4px; overflow: hidden; }
   .vote-bar .bar .fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #7c3aed); border-radius: 4px; transition: 0.3s; }
-  .vote-bar .percent { font-size: 13px; color: #38bdf8; font-weight: bold; min-width: 50px; text-align: left; }
+  .vote-bar .percent { font-size: 14px; color: #38bdf8; font-weight: bold; min-width: 55px; text-align: left; }
 
-  /* Toast */
   .toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
-  .toast { background: #1e293b; color: #e2e8f0; padding: 12px 20px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.3); font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); animation: slideUp 0.3s ease; pointer-events: auto; max-width: 90%; text-align: center; }
+  .toast { background: #1e293b; color: #e2e8f0; padding: 13px 20px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.3); font-size: 15px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); animation: slideUp 0.3s ease; pointer-events: auto; max-width: 90%; text-align: center; }
   .toast.success { border-color: rgba(34,197,94,0.5); background: linear-gradient(135deg, rgba(34,197,94,0.15), #1e293b); }
   .toast.error { border-color: rgba(239,68,68,0.5); background: linear-gradient(135deg, rgba(239,68,68,0.15), #1e293b); }
   @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-  /* Onboarding */
   .onboarding-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .onboarding-content { background: #131c2e; border-radius: 16px; padding: 24px; max-width: 500px; width: 100%; border: 1px solid rgba(56,189,248,0.3); text-align: center; }
-  .onboarding-content h2 { color: #38bdf8; font-size: 20px; margin-bottom: 16px; }
-  .onboarding-content p { color: #cbd5e1; font-size: 14px; line-height: 1.8; margin-bottom: 12px; }
-  .onboarding-content .step { text-align: right; background: #0b1220; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }
+  .onboarding-content h2 { color: #38bdf8; font-size: 22px; margin-bottom: 16px; }
+  .onboarding-content p { color: #cbd5e1; font-size: 15px; line-height: 1.8; margin-bottom: 12px; }
+  .onboarding-content .step { text-align: right; background: #0b1220; border-radius: 10px; padding: 13px 16px; margin-bottom: 10px; font-size: 15px; color: #cbd5e1; }
   .onboarding-content .step .num { color: #38bdf8; font-weight: bold; }
-  .onboarding-content button { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+  .onboarding-content button { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 13px 26px; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 12px; }
 
   @media print {
     body { background: white; color: black; }
@@ -182,17 +182,17 @@
   }
 
   @media (max-width: 600px) {
-    html, body { font-size: 15px; }
-    .races-table { font-size: 12px; }
-    .races-table th, .races-table td { padding: 8px 4px; }
-    .tab { font-size: 12px; padding: 10px 6px; min-width: 60px; }
-    .compare-bar { top: 60px; padding: 12px; }
-    .horse-row .row-stats { font-size: 12px; }
-    .horse-row .h-name { font-size: 15px; }
-    .race-group .race-name { font-size: 14px; }
-    .search-box h2 { font-size: 15px; }
-    .card h3 { font-size: 15px; }
-    .ai-result, .race-ai-result { font-size: 14px; }
+    html, body { font-size: 16px; }
+    .races-table { font-size: 13px; }
+    .races-table th, .races-table td { padding: 9px 4px; }
+    .tab { font-size: 13px; padding: 11px 6px; min-width: 60px; }
+    .compare-bar { top: 62px; padding: 13px; }
+    .horse-row .row-stats { font-size: 13px; }
+    .horse-row .h-name { font-size: 17px; }
+    .race-group .race-name { font-size: 15px; }
+    .search-box h2 { font-size: 17px; }
+    .card h3 { font-size: 17px; }
+    .ai-result, .race-ai-result { font-size: 15px; }
   }
 </style>
 </head>
@@ -259,8 +259,8 @@
 
     <div class="compare-bar" id="compare-bar" style="display:none;">
       <div>
-        <span style="font-size:14px;color:#cbd5e1;">انتخاب‌شده:</span>
-        <span id="compare-count" style="font-size:15px;color:#38bdf8;font-weight:bold;">0</span>
+        <span style="font-size:15px;color:#cbd5e1;">انتخاب‌شده:</span>
+        <span id="compare-count" style="font-size:16px;color:#38bdf8;font-weight:bold;">0</span>
       </div>
       <div style="display:flex;gap:8px;">
         <button class="clear-btn" onclick="clearSelection()">پاک کردن</button>
@@ -321,7 +321,6 @@ const ONBOARDING_KEY = "kavira_onboarding_seen";
 let currentRacesData = null;
 let selectedHorseIds = new Set();
 
-// === Toast ===
 function showToast(message, type = "info") {
   const container = document.getElementById("toast-container");
   const toast = document.createElement("div");
@@ -335,7 +334,6 @@ function showToast(message, type = "info") {
   }, 3000);
 }
 
-// === UUID ===
 function uuid() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
     const r = Math.random() * 16 | 0;
@@ -344,7 +342,6 @@ function uuid() {
   });
 }
 
-// === Onboarding ===
 function showOnboardingIfNeeded() {
   if (localStorage.getItem(ONBOARDING_KEY)) return;
   const overlay = document.createElement("div");
@@ -369,7 +366,6 @@ function dismissOnboarding() {
   if (overlay) overlay.remove();
 }
 
-// === مدیریت تب‌ها ===
 function switchTab(tab) {
   ["horse", "races", "archive", "saved"].forEach(t => {
     const tabEl = document.getElementById(`tab-${t}`);
@@ -381,7 +377,6 @@ function switchTab(tab) {
   if (tab === "saved") loadSavedAnalyses();
 }
 
-// === بارگذاری اطلاعات اسب ===
 async function loadHorse(horseIdParam) {
   const horseId = horseIdParam || document.getElementById("horse-id").value.trim();
   if (!horseId) return showToast("شناسه‌ی اسب را وارد کنید", "error");
@@ -411,7 +406,7 @@ async function loadHorse(horseIdParam) {
           <div class="info">
             <h2>${data.name || "نامشخص"}</h2>
             <p>${data.age || "?"} ساله ${data.gender || "?"} ${data.breed || "?"}</p>
-            <p style="font-size:13px;">سیلمی: ${data.sire || "—"}</p>
+            <p style="font-size:14px;">سیلمی: ${data.sire || "—"}</p>
           </div>
         </div>
         <button class="btn-share" onclick="shareHorse('${horseId}','${(data.name||"").replace(/'/g,"")}')">📤 اشتراک‌گذاری</button>
@@ -496,7 +491,6 @@ async function loadHorse(horseIdParam) {
   }
 }
 
-// === اشتراک‌گذاری ===
 function shareHorse(horseId, name) {
   const url = `${location.origin}${location.pathname}?horse=${horseId}`;
   if (navigator.share) {
@@ -506,7 +500,6 @@ function shareHorse(horseId, name) {
   }
 }
 
-// === تحلیل با AI (تک اسب) ===
 async function analyzeWithAI(data) {
   const aiResult = document.getElementById("ai-result");
   aiResult.innerHTML = '<div class="ai-result">⏳ در حال تحلیل با هوش مصنوعی...</div>';
@@ -640,7 +633,6 @@ async function syncToGitHub() {
       const getData = await getRes.json();
       existing = getData.items || [];
     }
-    // حذف تکراری‌ها بر اساس UUID
     const existingIds = new Set(existing.map(e => {
       const m = e.match(/\[ASB-ANALYSIS\]\s*([^\|]+)/);
       return m ? m[1] : null;
@@ -669,7 +661,6 @@ async function syncToGitHub() {
   }
 }
 
-// === بارگذاری لیست مسابقات ===
 async function loadRacecards(forceRefresh = false) {
   const btn = document.getElementById("load-races-btn");
   const result = document.getElementById("races-result");
@@ -755,7 +746,6 @@ function getScoreClass(h) {
   return "score-low";
 }
 
-// === رندر لیست مسابقات ===
 function renderRacecards(data, searchQuery = "") {
   const result = document.getElementById("races-result");
   const filterSex = document.getElementById("filter-sex").value;
@@ -765,7 +755,7 @@ function renderRacecards(data, searchQuery = "") {
   let html = `
     <div class="card" style="margin-bottom:12px;">
       <h3>🏁 ${data.racesCount} مسابقه — ${data.count} اسب</h3>
-      <p style="font-size:13px;color:#94a3b8;">${data.note || ""}</p>
+      <p style="font-size:14px;color:#94a3b8;">${data.note || ""}</p>
     </div>
   `;
 
@@ -803,7 +793,6 @@ function renderRacecards(data, searchQuery = "") {
       if (s > maxScore) { maxScore = s; smartWinner = h; }
     });
 
-    // خلاصه‌ی آماری دور
     const males = horses.filter(h => h.sex === "MALE").length;
     const females = horses.filter(h => h.sex === "FEMALE").length;
     const avgWeight = horses.length > 0 ? (horses.reduce((s, h) => s + (h.weight || 0), 0) / horses.length).toFixed(1) : 0;
@@ -838,7 +827,7 @@ function renderRacecards(data, searchQuery = "") {
 
       const maxRank = Math.max(...lastRanks, 10);
       const bars = lastRanks.map(r => {
-        const height = Math.max(4, ((maxRank - r + 1) / maxRank) * 28);
+        const height = Math.max(4, ((maxRank - r + 1) / maxRank) * 30);
         let cls = "";
         if (r === 1) cls = "p1";
         else if (r === 2) cls = "p2";
@@ -879,7 +868,6 @@ function filterByName() {
   if (currentRacesData) renderRacecards(currentRacesData, q);
 }
 
-// === پیش‌بینی ترکیبی موازی + رأی‌گیری وزنی ===
 async function predictRaceWinner(raceId, roundNum) {
   if (!currentRacesData) return;
   const race = currentRacesData.races.find(r => r.raceId === raceId) || currentRacesData.races.find(r => r.round === roundNum);
@@ -905,14 +893,12 @@ ${horsesText}
 
 پاسخ را به فارسی و خلاصه بنویس.`;
 
-  // وزن مدل‌ها (بر اساس قدرت)
   const models = [
     { name: "openai/gpt-oss-120b", weight: 1.0 },
     { name: "llama-3.3-70b-versatile", weight: 0.9 },
     { name: "qwen/qwen3-32b", weight: 0.8 }
   ];
 
-  // اجرای موازی
   const promises = models.map(m =>
     fetch(WORKER_URL, {
       method: "POST",
@@ -927,7 +913,6 @@ ${horsesText}
   try {
     const results = await Promise.all(promises);
 
-    // رأی‌گیری وزنی: هر مدل ممکن است نام اسب برنده را در پاسخ داشته باشد
     const horseNames = race.horses.map(h => h.horseName).filter(Boolean);
     const votes = {};
     horseNames.forEach(n => votes[n] = 0);
@@ -946,7 +931,6 @@ ${horsesText}
 
     let html = `<div style="font-weight:bold;margin-bottom:8px;">🏆 پیش‌بینی ترکیبی (${results.length} مدل):</div>`;
 
-    // رأی‌گیری وزنی
     if (sortedVotes.length > 0) {
       html += `<div class="vote-result"><h4>📊 رأی‌گیری وزنی</h4>`;
       sortedVotes.slice(0, 5).forEach(([name, w]) => {
@@ -962,7 +946,6 @@ ${horsesText}
       html += `</div>`;
     }
 
-    // نتایج هر مدل
     results.forEach(r => {
       html += `
         <div class="multi-model-result">
@@ -981,7 +964,6 @@ ${horsesText}
   }
 }
 
-// === یادآوری ===
 function setRaceReminder(raceId, roundNum) {
   const timeStr = prompt("چند دقیقه قبل از شروع مسابقه یادآوری شود؟", "30");
   if (!timeStr) return;
@@ -1069,7 +1051,7 @@ function showComparison() {
         <div class="stat-row"><span class="label">درصد Top3</span><span class="val">${top3Rate}%</span></div>
         <div class="stat-row"><span class="label">نتایج اخیر</span><span class="val">${(h.lastRanks || []).slice(0, 6).join(" - ") || "—"}</span></div>
         <div class="stat-row"><span class="label">سیلمی</span><span class="val">${h.fatherName || "—"}</span></div>
-        <div class="stat-row" style="border:none;margin-top:8px;"><span class="label">امتیاز هوشمند</span><span class="val" style="color:#f59e0b;font-size:15px;">${score}</span></div>
+        <div class="stat-row" style="border:none;margin-top:8px;"><span class="label">امتیاز هوشمند</span><span class="val" style="color:#f59e0b;font-size:16px;">${score}</span></div>
       </div>
     `;
   });
@@ -1123,7 +1105,7 @@ function renderRadarChart(horses) {
     svg += `<line x1="${center}" y1="${center}" x2="${x}" y2="${y}" stroke="rgba(71,85,105,0.5)" stroke-width="1"/>`;
     const labelX = center + (radius + 26) * Math.cos(angle);
     const labelY = center + (radius + 26) * Math.sin(angle);
-    svg += `<text x="${labelX}" y="${labelY}" text-anchor="middle" dominant-baseline="middle" fill="#cbd5e1" font-size="12" font-family="Vazirmatn, Tahoma">${axes[i]}</text>`;
+    svg += `<text x="${labelX}" y="${labelY}" text-anchor="middle" dominant-baseline="middle" fill="#cbd5e1" font-size="13" font-family="Vazirmatn, Tahoma">${axes[i]}</text>`;
   }
 
   horseValues.forEach((vals, idx) => {
@@ -1151,7 +1133,6 @@ function closeComparison() {
   document.getElementById("compare-modal").classList.remove("open");
 }
 
-// === آرشیو ===
 async function loadArchive() {
   const date = document.getElementById("archive-date").value;
   if (!date) return showToast("تاریخ را انتخاب کنید", "error");
@@ -1216,7 +1197,6 @@ function renderArchive(data) {
   result.innerHTML = html;
 }
 
-// === راه‌اندازی ===
 document.addEventListener("DOMContentLoaded", () => {
   showOnboardingIfNeeded();
 
@@ -1230,7 +1210,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentRacesData) renderRacecards(currentRacesData, document.getElementById("search-name").value);
   });
 
-  // Keyboard navigation برای اسب‌ها
   document.addEventListener("keydown", e => {
     if (e.key === "Enter" && e.target.classList.contains("horse-row")) {
       e.target.click();
