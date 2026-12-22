@@ -29,11 +29,15 @@ export default {
       return await handleAsbTest(env, cors);
     }
 
+    // === مسیر جدید: تحلیل JS Chunks برای پیدا کردن API واقعی ===
+    if (path === "/asb/js-chunks") {
+      return await handleAsbJsChunks(env, cors);
+    }
+
     if (path === "/asb/racecards") {
       return await handleAsbRacecards(env, cors);
     }
 
-    // === مسیر جدید: تحلیل RSC صفحه‌ی اسب برای پیدا کردن API واقعی ===
     if (path.startsWith("/asb/horse-rsc/")) {
       const horseId = path.split("/asb/horse-rsc/")[1];
       return await handleAsbHorseRsc(horseId, env, cors);
@@ -537,6 +541,70 @@ async function handleAsbRacecards(env, cors) {
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+}
+
+// --- تحلیل JS Chunks برای پیدا کردن URL API واقعی ---
+async function handleAsbJsChunks(env, cors) {
+  const results = { chunks: [], foundApiUrls: [], foundEndpoints: [] };
+  try {
+    // اول صفحه‌ی اسب را بگیر
+    const pageRes = await fetch("https://asbdavani.app/performance/horses/cm9zvqgg5029do401lxoa0k07", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "text/html"
+      }
+    });
+    const html = await pageRes.text();
+
+    // پیدا کردن لینک JS chunks
+    const jsRegex = /\/_next\/static\/chunks\/[a-zA-Z0-9_-]+\.js/g;
+    const jsUrls = [...new Set(html.match(jsRegex) || [])].slice(0, 20);
+    results.chunks = jsUrls;
+
+    // تحلیل هر chunk
+    for (const jsUrl of jsUrls) {
+      try {
+        const fullUrl = "https://asbdavani.app" + jsUrl;
+        const res = await fetch(fullUrl, {
+          headers: { "User-Agent": "Mozilla/5.0" }
+        });
+        const jsContent = await res.text();
+
+        // جستجوی URLهای API
+        const apiRegex = /https?:\/\/[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}[^\s"'<>\\]*/g;
+        const urls = (jsContent.match(apiRegex) || []).filter(u => !u.includes("google") && !u.includes("schema.org") && !u.includes("w3.org") && !u.includes("gstatic") && !u.includes("aparat"));
+        urls.forEach(u => {
+          if (!results.foundApiUrls.includes(u)) results.foundApiUrls.push(u);
+        });
+
+        // جستجوی مسیرهای نسبی API
+        const pathRegex = /["'](\/(?:api|v\d|graphql|rest|data)[^"']*)["']/g;
+        let pm;
+        while ((pm = pathRegex.exec(jsContent)) !== null) {
+          if (!results.foundEndpoints.includes(pm[1])) results.foundEndpoints.push(pm[1]);
+        }
+
+        // جستجوی fetch/axios با URL
+        const fetchRegex = /fetch\s*\(\s*["'`]([^"'`]+)["'`]/g;
+        let fm;
+        while ((fm = fetchRegex.exec(jsContent)) !== null) {
+          if (!results.foundEndpoints.includes(fm[1])) results.foundEndpoints.push(fm[1]);
+        }
+
+      } catch (e) {}
+    }
+
+    results.foundApiUrls = [...new Set(results.foundApiUrls)].slice(0, 50);
+    results.foundEndpoints = [...new Set(results.foundEndpoints)].slice(0, 50);
+
+  } catch (e) {
+    results.error = e.message;
+  }
+
+  return new Response(JSON.stringify(results, null, 2), {
+    status: 200,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
+  });
 }
 
 // --- تحلیل RSC صفحه‌ی اسب برای پیدا کردن API واقعی ---
